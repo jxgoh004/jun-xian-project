@@ -1,8 +1,8 @@
 {
-  "as_of_date": "2026-12-03",
+  "as_of_date": "2026-12-04",
   "detections": [
     {
-      "R": 0.04596255008302499,
+      "R": 0.08986316618172856,
       "bars": [
         {
           "close": 129.34487915039062,
@@ -42,29 +42,29 @@
       ],
       "chart_path": "charts/AEP_2026-11-04.png",
       "company_name": "American Electric Power Company, Inc.",
-      "confirmation_bar_index": 107,
+      "confirmation_bar_index": 106,
       "confirmation_date": "2026-11-04",
       "confirmation_type": "pin",
-      "current_price": 130.2899932861328,
+      "current_price": 130.60499572753906,
       "entry_date": "2026-11-05",
       "entry_price": 129.96019573940004,
-      "exit_date": "2026-12-02",
-      "exit_price": 130.2899932861328,
+      "exit_date": "2026-12-04",
+      "exit_price": 130.60499572753906,
       "filters": {
         "above_50sma": true,
         "hh_hl": true,
         "sma_cluster": true
       },
-      "hold_days": 27,
+      "hold_days": 29,
       "is_spring": true,
-      "mother_bar_index": 105,
+      "mother_bar_index": 104,
       "risk": 7.175353546246754,
       "sector": "Utilities",
       "status": "open",
       "stop_price": 122.78484219315328,
       "target_price": 144.31090283189354,
       "ticker": "AEP",
-      "yolo_conf": 0.3518102765083313
+      "yolo_conf": 0.35181039571762085
     },
     {
       "R": -1.0,
@@ -107,10 +107,10 @@
       ],
       "chart_path": "charts/T_2026-11-30.png",
       "company_name": "AT&T Inc.",
-      "confirmation_bar_index": 124,
+      "confirmation_bar_index": 123,
       "confirmation_date": "2026-11-30",
       "confirmation_type": "ice_cream",
-      "current_price": 23.049999237060547,
+      "current_price": 23.254600524902344,
       "entry_date": "2026-12-01",
       "entry_price": 23.049999237060547,
       "exit_date": "2026-12-01",
@@ -122,7 +122,7 @@
       },
       "hold_days": 0,
       "is_spring": true,
-      "mother_bar_index": 122,
+      "mother_bar_index": 121,
       "risk": 0.9699993133544922,
       "sector": "Communication Services",
       "status": "stop",
@@ -172,10 +172,10 @@
       ],
       "chart_path": "charts/AZO_2026-11-23.png",
       "company_name": "AutoZone, Inc.",
-      "confirmation_bar_index": 120,
+      "confirmation_bar_index": 119,
       "confirmation_date": "2026-11-23",
       "confirmation_type": "mark_up",
-      "current_price": 3175.1298828125,
+      "current_price": 3193.89990234375,
       "entry_date": "2026-11-24",
       "entry_price": 3278.070068359375,
       "exit_date": "2026-11-25",
@@ -187,14 +187,14 @@
       },
       "hold_days": 1,
       "is_spring": true,
-      "mother_bar_index": 117,
+      "mother_bar_index": 116,
       "risk": 47.400146484375,
       "sector": "Consumer Cyclical",
       "status": "target",
       "stop_price": 3230.669921875,
       "target_price": 3372.870361328125,
       "ticker": "AZO",
-      "yolo_conf": 0.5925272703170776
+      "yolo_conf": 0.5925271511077881
     },
     {
       "R": -1.0,
@@ -237,10 +237,10 @@
       ],
       "chart_path": "charts/BALL_2026-11-18.png",
       "company_name": "Ball Corporation",
-      "confirmation_bar_index": 117,
+      "confirmation_bar_index": 116,
       "confirmation_date": "2026-11-18",
       "confirmation_type": "ice_cream",
-      "current_price": 66.38999938964844,
+      "current_price": 67.88999938964844,
       "entry_date": "2026-11-19",
       "entry_price": 63.906021482402,
       "exit_date": "2026-11-19",
@@ -252,82 +252,75 @@
       },
       "hold_days": 0,
       "is_spring": false,
-      "mother_bar_index": 113,
+      "mother_bar_index": 112,
       "risk": 0.03988512140105627,
       "sector": "Consumer Cyclical",
       "status": "stop",
       "stop_price": 63.86613636100094,
       "target_price": 63.98579172520411,
       "ticker": "BALL",
-      "yolo_conf": 0.6834997534751892
+      "yolo_conf": 0.683499813079834
     },
     {
-      "R": -1.0,
+      "R": 0.2111806393066241,
       "bars": [
         {
-          "close": 72.75001525878906,
-          "date": "2026-11-09",
-          "high": 72.79995577297764,
-          "low": 72.6800924421127,
-          "open": 72.75001525878906
+          "close": 213.42999267578125,
+          "date": "2026-12-01",
+          "high": 218.00999450683594,
+          "low": 213.22999572753906,
+          "open": 217.13999938964844
         },
         {
-          "close": 72.74002075195312,
-          "date": "2026-11-10",
-          "high": 72.77997773406999,
-          "low": 72.70006376983626,
-          "open": 72.71005492061924
+          "close": 215.85000610351562,
+          "date": "2026-12-02",
+          "high": 216.5,
+          "low": 213.5,
+          "open": 214.44000244140625
         },
         {
-          "close": 72.72004699707031,
-          "date": "2026-11-11",
-          "high": 72.75001282878563,
-          "low": 72.65012418272951,
-          "open": 72.75001282878563
+          "close": 215.1199951171875,
+          "date": "2026-12-03",
+          "high": 215.44000244140625,
+          "low": 212.32000732421875,
+          "open": 213.4199981689453
         },
         {
-          "close": 72.75999450683594,
-          "date": "2026-11-12",
-          "high": 72.7799768081477,
-          "low": 72.72004514624241,
-          "open": 72.74001982653917
-        },
-        {
-          "close": 72.80000305175781,
-          "date": "2026-11-13",
-          "high": 72.83999633789062,
-          "low": 72.7300033569336,
-          "open": 72.83000183105469
+          "close": 220.1199951171875,
+          "date": "2026-12-04",
+          "high": 220.61000061035156,
+          "low": 217.27499389648438,
+          "open": 218.75999450683594
         }
       ],
-      "chart_path": "charts/TECH_2026-11-11.png",
-      "company_name": "Bio-Techne Corporation",
-      "confirmation_bar_index": 112,
-      "confirmation_date": "2026-11-11",
-      "confirmation_type": "pin",
-      "current_price": 72.98999786376953,
-      "entry_date": "2026-11-12",
-      "entry_price": 72.74001982653917,
-      "exit_date": "2026-11-17",
-      "exit_price": 72.65012418272951,
+      "chart_path": "charts/BDX_2026-12-03.png",
+      "company_name": "Becton, Dickinson and Company",
+      "confirmation_bar_index": 126,
+      "confirmation_date": "2026-12-03",
+      "confirmation_type": "ice_cream",
+      "current_price": 220.1199951171875,
+      "entry_date": "2026-12-04",
+      "entry_price": 218.75999450683594,
+      "exit_date": "2026-12-04",
+      "exit_price": 220.1199951171875,
       "filters": {
         "above_50sma": true,
         "hh_hl": true,
         "sma_cluster": true
       },
-      "hold_days": 5,
+      "hold_days": 0,
       "is_spring": true,
-      "mother_bar_index": 110,
-      "risk": 0.08989564380965476,
+      "mother_bar_index": 124,
+      "risk": 6.4399871826171875,
       "sector": "Healthcare",
-      "status": "stop",
-      "stop_price": 72.65012418272951,
-      "target_price": 72.91981111415848,
-      "ticker": "TECH",
-      "yolo_conf": 0.29248327016830444
+      "status": "open",
+      "stop_price": 212.32000732421875,
+      "target_price": 231.6399688720703,
+      "ticker": "BDX",
+      "yolo_conf": 0.6337594985961914
     },
     {
-      "R": null,
+      "R": 1.3736694035986294,
       "bars": [
         {
           "close": 261.44000244140625,
@@ -367,30 +360,32 @@
       ],
       "chart_path": "charts/BIIB_2026-12-02.png",
       "company_name": "Biogen Inc.",
+      "confirmation_bar_index": 125,
       "confirmation_date": "2026-12-02",
       "confirmation_type": "ice_cream",
-      "current_price": 259.6700134277344,
-      "entry_date": null,
-      "entry_price": null,
-      "exit_date": null,
-      "exit_price": null,
+      "current_price": 301.9750061035156,
+      "entry_date": "2026-12-03",
+      "entry_price": 274.8999938964844,
+      "exit_date": "2026-12-04",
+      "exit_price": 301.9750061035156,
       "filters": {
         "above_50sma": true,
         "hh_hl": true,
         "sma_cluster": true
       },
-      "hold_days": null,
+      "hold_days": 1,
       "is_spring": false,
-      "risk": null,
+      "mother_bar_index": 121,
+      "risk": 19.709991455078125,
       "sector": "Healthcare",
-      "status": "pending",
+      "status": "open",
       "stop_price": 255.19000244140625,
-      "target_price": 268.6300354003906,
+      "target_price": 314.3199768066406,
       "ticker": "BIIB",
-      "yolo_conf": 0.6346537470817566
+      "yolo_conf": 0.6346539855003357
     },
     {
-      "R": 0.20987582612517858,
+      "R": -0.09053547040077864,
       "bars": [
         {
           "close": 61.2400016784668,
@@ -430,22 +425,22 @@
       ],
       "chart_path": "charts/BXP_2026-11-24.png",
       "company_name": "BXP, Inc.",
-      "confirmation_bar_index": 121,
+      "confirmation_bar_index": 120,
       "confirmation_date": "2026-11-24",
       "confirmation_type": "mark_up",
-      "current_price": 63.66999816894531,
+      "current_price": 62.939998626708984,
       "entry_date": "2026-11-25",
       "entry_price": 63.15999984741211,
-      "exit_date": "2026-12-02",
-      "exit_price": 63.66999816894531,
+      "exit_date": "2026-12-04",
+      "exit_price": 62.939998626708984,
       "filters": {
         "above_50sma": true,
         "hh_hl": true,
         "sma_cluster": true
       },
-      "hold_days": 7,
+      "hold_days": 9,
       "is_spring": true,
-      "mother_bar_index": 119,
+      "mother_bar_index": 118,
       "risk": 2.4300003051757812,
       "sector": "Real Estate",
       "status": "open",
@@ -495,10 +490,10 @@
       ],
       "chart_path": "charts/CRL_2026-11-06.png",
       "company_name": "Charles River Laboratories International, Inc.",
-      "confirmation_bar_index": 109,
+      "confirmation_bar_index": 108,
       "confirmation_date": "2026-11-06",
       "confirmation_type": "mark_up",
-      "current_price": 362.54998779296875,
+      "current_price": 358.25,
       "entry_date": "2026-11-09",
       "entry_price": 343.44000244140625,
       "exit_date": "2026-11-20",
@@ -510,17 +505,17 @@
       },
       "hold_days": 11,
       "is_spring": false,
-      "mother_bar_index": 105,
+      "mother_bar_index": 104,
       "risk": 31.760009765625,
       "sector": "Healthcare",
       "status": "stop",
       "stop_price": 311.67999267578125,
       "target_price": 406.96002197265625,
       "ticker": "CRL",
-      "yolo_conf": 0.4877133071422577
+      "yolo_conf": 0.48771366477012634
     },
     {
-      "R": null,
+      "R": -0.20417050201798484,
       "bars": [
         {
           "close": 380.510009765625,
@@ -560,9 +555,125 @@
       ],
       "chart_path": "charts/CB_2026-12-02.png",
       "company_name": "Chubb Limited",
+      "confirmation_bar_index": 125,
       "confirmation_date": "2026-12-02",
       "confirmation_type": "ice_cream",
-      "current_price": 376.8299865722656,
+      "current_price": 379.2300109863281,
+      "entry_date": "2026-12-03",
+      "entry_price": 371.6400146484375,
+      "exit_date": "2026-12-03",
+      "exit_price": 371.6400146484375,
+      "filters": {
+        "above_50sma": true,
+        "hh_hl": true,
+        "sma_cluster": true
+      },
+      "hold_days": 0,
+      "is_spring": false,
+      "mother_bar_index": 121,
+      "risk": 4.30999755859375,
+      "sector": "Financial Services",
+      "status": "stop",
+      "stop_price": 372.5199890136719,
+      "target_price": 369.88006591796875,
+      "ticker": "CB",
+      "yolo_conf": 0.6149615049362183
+    },
+    {
+      "R": -0.08754191455766655,
+      "bars": [
+        {
+          "close": 373.6700134277344,
+          "date": "2026-12-01",
+          "high": 377.8800048828125,
+          "low": 372.5199890136719,
+          "open": 377.20001220703125
+        },
+        {
+          "close": 376.8299865722656,
+          "date": "2026-12-02",
+          "high": 377.79998779296875,
+          "low": 375.0199890136719,
+          "open": 375.05999755859375
+        },
+        {
+          "close": 373.8699951171875,
+          "date": "2026-12-03",
+          "high": 374.82000732421875,
+          "low": 371.1000061035156,
+          "open": 371.6400146484375
+        },
+        {
+          "close": 379.2300109863281,
+          "date": "2026-12-04",
+          "high": 380.3999938964844,
+          "low": 378.0350036621094,
+          "open": 380.010009765625
+        }
+      ],
+      "chart_path": "charts/CB_2026-12-03.png",
+      "company_name": "Chubb Limited",
+      "confirmation_bar_index": 126,
+      "confirmation_date": "2026-12-03",
+      "confirmation_type": "ice_cream",
+      "current_price": 379.2300109863281,
+      "entry_date": "2026-12-04",
+      "entry_price": 380.010009765625,
+      "exit_date": "2026-12-04",
+      "exit_price": 379.2300109863281,
+      "filters": {
+        "above_50sma": true,
+        "hh_hl": true,
+        "sma_cluster": true
+      },
+      "hold_days": 0,
+      "is_spring": true,
+      "mother_bar_index": 124,
+      "risk": 8.910003662109375,
+      "sector": "Financial Services",
+      "status": "open",
+      "stop_price": 371.1000061035156,
+      "target_price": 397.83001708984375,
+      "ticker": "CB",
+      "yolo_conf": 0.6360745429992676
+    },
+    {
+      "R": null,
+      "bars": [
+        {
+          "close": 188.02999877929688,
+          "date": "2026-12-01",
+          "high": 190.3300018310547,
+          "low": 187.5,
+          "open": 189.52000427246094
+        },
+        {
+          "close": 189.39999389648438,
+          "date": "2026-12-02",
+          "high": 190.27999877929688,
+          "low": 188.5,
+          "open": 188.5
+        },
+        {
+          "close": 186.57000732421875,
+          "date": "2026-12-03",
+          "high": 188.2100067138672,
+          "low": 184.85000610351562,
+          "open": 187.49000549316406
+        },
+        {
+          "close": 189.42999267578125,
+          "date": "2026-12-04",
+          "high": 189.89500427246094,
+          "low": 188.22000122070312,
+          "open": 189.55999755859375
+        }
+      ],
+      "chart_path": "charts/CINF_2026-12-04.png",
+      "company_name": "Cincinnati Financial Corporation",
+      "confirmation_date": "2026-12-04",
+      "confirmation_type": "pin",
+      "current_price": 189.42999267578125,
       "entry_date": null,
       "entry_price": null,
       "exit_date": null,
@@ -577,10 +688,10 @@
       "risk": null,
       "sector": "Financial Services",
       "status": "pending",
-      "stop_price": 372.5199890136719,
-      "target_price": 385.4499816894531,
-      "ticker": "CB",
-      "yolo_conf": 0.6149616241455078
+      "stop_price": 184.85000610351562,
+      "target_price": 198.5899658203125,
+      "ticker": "CINF",
+      "yolo_conf": 0.6585403680801392
     },
     {
       "R": 2.0,
@@ -623,10 +734,10 @@
       ],
       "chart_path": "charts/COO_2026-11-23.png",
       "company_name": "The Cooper Companies, Inc.",
-      "confirmation_bar_index": 120,
+      "confirmation_bar_index": 119,
       "confirmation_date": "2026-11-23",
       "confirmation_type": "ice_cream",
-      "current_price": 59.540000915527344,
+      "current_price": 59.5099983215332,
       "entry_date": "2026-11-24",
       "entry_price": 59.79999923706055,
       "exit_date": "2026-11-25",
@@ -638,17 +749,17 @@
       },
       "hold_days": 1,
       "is_spring": false,
-      "mother_bar_index": 117,
+      "mother_bar_index": 116,
       "risk": 1.1399993896484375,
       "sector": "Healthcare",
       "status": "target",
       "stop_price": 58.65999984741211,
       "target_price": 62.07999801635742,
       "ticker": "COO",
-      "yolo_conf": 0.43775907158851624
+      "yolo_conf": 0.4377591907978058
     },
     {
-      "R": 0.6448082647522325,
+      "R": 1.497267178627711,
       "bars": [
         {
           "close": 92.58000183105469,
@@ -688,29 +799,29 @@
       ],
       "chart_path": "charts/CRH_2026-11-23.png",
       "company_name": "CRH plc",
-      "confirmation_bar_index": 120,
+      "confirmation_bar_index": 119,
       "confirmation_date": "2026-11-23",
       "confirmation_type": "ice_cream",
-      "current_price": 93.86000061035156,
+      "current_price": 96.9800033569336,
       "entry_date": "2026-11-24",
       "entry_price": 91.5,
-      "exit_date": "2026-12-02",
-      "exit_price": 93.86000061035156,
+      "exit_date": "2026-12-04",
+      "exit_price": 96.9800033569336,
       "filters": {
         "above_50sma": true,
         "hh_hl": true,
         "sma_cluster": true
       },
-      "hold_days": 8,
+      "hold_days": 10,
       "is_spring": false,
-      "mother_bar_index": 117,
+      "mother_bar_index": 116,
       "risk": 3.660003662109375,
       "sector": "Basic Materials",
       "status": "open",
       "stop_price": 87.83999633789062,
       "target_price": 98.82000732421875,
       "ticker": "CRH",
-      "yolo_conf": 0.6530691385269165
+      "yolo_conf": 0.653069019317627
     },
     {
       "R": -1.0,
@@ -753,10 +864,10 @@
       ],
       "chart_path": "charts/CCI_2026-11-10.png",
       "company_name": "Crown Castle Inc.",
-      "confirmation_bar_index": 111,
+      "confirmation_bar_index": 110,
       "confirmation_date": "2026-11-10",
       "confirmation_type": "ice_cream",
-      "current_price": 83.68000030517578,
+      "current_price": 84.81999969482422,
       "entry_date": "2026-11-11",
       "entry_price": 88.43000030517578,
       "exit_date": "2026-11-17",
@@ -768,82 +879,17 @@
       },
       "hold_days": 6,
       "is_spring": true,
-      "mother_bar_index": 109,
+      "mother_bar_index": 108,
       "risk": 1.9300003051757812,
       "sector": "Real Estate",
       "status": "stop",
       "stop_price": 86.5,
       "target_price": 92.29000091552734,
       "ticker": "CCI",
-      "yolo_conf": 0.24496084451675415
+      "yolo_conf": 0.244960755109787
     },
     {
-      "R": -1.0,
-      "bars": [
-        {
-          "close": 234.07000732421875,
-          "date": "2026-10-28",
-          "high": 238.02999877929688,
-          "low": 229.5500030517578,
-          "open": 231.0
-        },
-        {
-          "close": 236.97999572753906,
-          "date": "2026-10-29",
-          "high": 237.6199951171875,
-          "low": 232.86000061035156,
-          "open": 234.0
-        },
-        {
-          "close": 232.22999572753906,
-          "date": "2026-10-30",
-          "high": 238.4600067138672,
-          "low": 230.4600067138672,
-          "open": 238.4600067138672
-        },
-        {
-          "close": 227.97000122070312,
-          "date": "2026-11-02",
-          "high": 234.2899932861328,
-          "low": 227.52999877929688,
-          "open": 234.1999969482422
-        },
-        {
-          "close": 230.11000061035156,
-          "date": "2026-11-03",
-          "high": 233.1999969482422,
-          "low": 227.1999969482422,
-          "open": 228.6999969482422
-        }
-      ],
-      "chart_path": "charts/DHR_2026-11-03.png",
-      "company_name": "Danaher Corporation",
-      "confirmation_bar_index": 106,
-      "confirmation_date": "2026-11-03",
-      "confirmation_type": "ice_cream",
-      "current_price": 228.67999267578125,
-      "entry_date": "2026-11-04",
-      "entry_price": 235.3300018310547,
-      "exit_date": "2026-11-05",
-      "exit_price": 227.1999969482422,
-      "filters": {
-        "above_50sma": true,
-        "hh_hl": true,
-        "sma_cluster": true
-      },
-      "hold_days": 1,
-      "is_spring": false,
-      "mother_bar_index": 102,
-      "risk": 8.1300048828125,
-      "sector": "Healthcare",
-      "status": "stop",
-      "stop_price": 227.1999969482422,
-      "target_price": 251.5900115966797,
-      "ticker": "DHR",
-      "yolo_conf": 0.5258827805519104
-    },
-    {
-      "R": 1.8501429136801373,
+      "R": 2.0,
       "bars": [
         {
           "close": 239.22000122070312,
@@ -883,29 +929,29 @@
       ],
       "chart_path": "charts/DRI_2026-11-23.png",
       "company_name": "Darden Restaurants, Inc.",
-      "confirmation_bar_index": 120,
+      "confirmation_bar_index": 119,
       "confirmation_date": "2026-11-23",
       "confirmation_type": "ice_cream",
-      "current_price": 244.7899932861328,
+      "current_price": 244.83999633789062,
       "entry_date": "2026-11-24",
       "entry_price": 231.9499969482422,
-      "exit_date": "2026-12-02",
-      "exit_price": 244.7899932861328,
+      "exit_date": "2026-12-04",
+      "exit_price": 245.8300018310547,
       "filters": {
         "above_50sma": true,
         "hh_hl": true,
         "sma_cluster": true
       },
-      "hold_days": 8,
+      "hold_days": 10,
       "is_spring": false,
-      "mother_bar_index": 117,
+      "mother_bar_index": 116,
       "risk": 6.94000244140625,
       "sector": "Consumer Cyclical",
-      "status": "open",
+      "status": "target",
       "stop_price": 225.00999450683594,
       "target_price": 245.8300018310547,
       "ticker": "DRI",
-      "yolo_conf": 0.45039939880371094
+      "yolo_conf": 0.45039916038513184
     },
     {
       "R": -1.0,
@@ -948,10 +994,10 @@
       ],
       "chart_path": "charts/DAL_2026-11-23.png",
       "company_name": "Delta Air Lines, Inc.",
-      "confirmation_bar_index": 120,
+      "confirmation_bar_index": 119,
       "confirmation_date": "2026-11-23",
       "confirmation_type": "ice_cream",
-      "current_price": 82.70999908447266,
+      "current_price": 83.88999938964844,
       "entry_date": "2026-11-24",
       "entry_price": 83.45999908447266,
       "exit_date": "2026-11-25",
@@ -963,17 +1009,17 @@
       },
       "hold_days": 1,
       "is_spring": false,
-      "mother_bar_index": 116,
+      "mother_bar_index": 115,
       "risk": 3.7299957275390625,
       "sector": "Industrials",
       "status": "stop",
       "stop_price": 79.7300033569336,
       "target_price": 90.91999053955078,
       "ticker": "DAL",
-      "yolo_conf": 0.5864889621734619
+      "yolo_conf": 0.5864890813827515
     },
     {
-      "R": -0.26378871873684984,
+      "R": 0.019185099804233677,
       "bars": [
         {
           "close": 84.33999633789062,
@@ -1013,29 +1059,29 @@
       ],
       "chart_path": "charts/DAL_2026-11-25.png",
       "company_name": "Delta Air Lines, Inc.",
-      "confirmation_bar_index": 122,
+      "confirmation_bar_index": 121,
       "confirmation_date": "2026-11-25",
       "confirmation_type": "pin",
-      "current_price": 82.70999908447266,
+      "current_price": 83.88999938964844,
       "entry_date": "2026-11-27",
       "entry_price": 83.80999755859375,
-      "exit_date": "2026-12-02",
-      "exit_price": 82.70999908447266,
+      "exit_date": "2026-12-04",
+      "exit_price": 83.88999938964844,
       "filters": {
         "above_50sma": true,
         "hh_hl": true,
         "sma_cluster": true
       },
-      "hold_days": 5,
+      "hold_days": 7,
       "is_spring": true,
-      "mother_bar_index": 120,
+      "mother_bar_index": 119,
       "risk": 4.1699981689453125,
       "sector": "Industrials",
       "status": "open",
       "stop_price": 79.63999938964844,
       "target_price": 92.14999389648438,
       "ticker": "DAL",
-      "yolo_conf": 0.15066981315612793
+      "yolo_conf": 0.15066978335380554
     },
     {
       "R": -1.0,
@@ -1078,10 +1124,10 @@
       ],
       "chart_path": "charts/EBAY_2026-11-10.png",
       "company_name": "eBay Inc.",
-      "confirmation_bar_index": 111,
+      "confirmation_bar_index": 110,
       "confirmation_date": "2026-11-10",
       "confirmation_type": "mark_up",
-      "current_price": 109.05000305175781,
+      "current_price": 107.8499984741211,
       "entry_date": "2026-11-11",
       "entry_price": 122.7300033569336,
       "exit_date": "2026-11-12",
@@ -1093,14 +1139,14 @@
       },
       "hold_days": 1,
       "is_spring": false,
-      "mother_bar_index": 108,
+      "mother_bar_index": 107,
       "risk": 2.5,
       "sector": "Consumer Cyclical",
       "status": "stop",
       "stop_price": 120.2300033569336,
       "target_price": 127.7300033569336,
       "ticker": "EBAY",
-      "yolo_conf": 0.6802288293838501
+      "yolo_conf": 0.680228590965271
     },
     {
       "R": -1.0,
@@ -1143,10 +1189,10 @@
       ],
       "chart_path": "charts/EL_2026-11-13.png",
       "company_name": "The Est\u00e9e Lauder Companies Inc.",
-      "confirmation_bar_index": 114,
+      "confirmation_bar_index": 113,
       "confirmation_date": "2026-11-13",
       "confirmation_type": "ice_cream",
-      "current_price": 117.72000122070312,
+      "current_price": 116.76000213623047,
       "entry_date": "2026-11-16",
       "entry_price": 110.154754691189,
       "exit_date": "2026-11-16",
@@ -1158,14 +1204,14 @@
       },
       "hold_days": 0,
       "is_spring": false,
-      "mother_bar_index": 110,
+      "mother_bar_index": 109,
       "risk": 0.9470295820398889,
       "sector": "Consumer Defensive",
       "status": "stop",
       "stop_price": 109.20772510914911,
       "target_price": 112.04881385526878,
       "ticker": "EL",
-      "yolo_conf": 0.5358500480651855
+      "yolo_conf": 0.5358498096466064
     },
     {
       "R": 2.0,
@@ -1208,10 +1254,10 @@
       ],
       "chart_path": "charts/EXPD_2026-11-24.png",
       "company_name": "Expeditors International of Washington, Inc.",
-      "confirmation_bar_index": 121,
+      "confirmation_bar_index": 120,
       "confirmation_date": "2026-11-24",
       "confirmation_type": "ice_cream",
-      "current_price": 207.39999389648438,
+      "current_price": 209.1649932861328,
       "entry_date": "2026-11-25",
       "entry_price": 194.58534257962393,
       "exit_date": "2026-12-01",
@@ -1223,14 +1269,14 @@
       },
       "hold_days": 6,
       "is_spring": true,
-      "mother_bar_index": 119,
+      "mother_bar_index": 118,
       "risk": 3.4957379344402,
       "sector": "Industrials",
       "status": "target",
       "stop_price": 191.08960464518373,
       "target_price": 201.57681844850433,
       "ticker": "EXPD",
-      "yolo_conf": 0.1939639151096344
+      "yolo_conf": 0.1939641237258911
     },
     {
       "R": -1.0,
@@ -1273,10 +1319,10 @@
       ],
       "chart_path": "charts/FITB_2026-11-13.png",
       "company_name": "Fifth Third Bancorp",
-      "confirmation_bar_index": 114,
+      "confirmation_bar_index": 113,
       "confirmation_date": "2026-11-13",
       "confirmation_type": "pin",
-      "current_price": 50.79999923706055,
+      "current_price": 49.92499923706055,
       "entry_date": "2026-11-16",
       "entry_price": 54.4900016784668,
       "exit_date": "2026-11-16",
@@ -1288,14 +1334,14 @@
       },
       "hold_days": 0,
       "is_spring": true,
-      "mother_bar_index": 111,
+      "mother_bar_index": 110,
       "risk": 1.0500030517578125,
       "sector": "Financial Services",
       "status": "stop",
       "stop_price": 53.439998626708984,
       "target_price": 56.59000778198242,
       "ticker": "FITB",
-      "yolo_conf": 0.5397601127624512
+      "yolo_conf": 0.5397599935531616
     },
     {
       "R": -1.0,
@@ -1338,10 +1384,10 @@
       ],
       "chart_path": "charts/HBAN_2026-11-13.png",
       "company_name": "Huntington Bancshares Incorporated",
-      "confirmation_bar_index": 114,
+      "confirmation_bar_index": 113,
       "confirmation_date": "2026-11-13",
       "confirmation_type": "pin",
-      "current_price": 14.670000076293945,
+      "current_price": 14.335000038146973,
       "entry_date": "2026-11-16",
       "entry_price": 15.829999923706055,
       "exit_date": "2026-11-16",
@@ -1353,7 +1399,7 @@
       },
       "hold_days": 0,
       "is_spring": true,
-      "mother_bar_index": 110,
+      "mother_bar_index": 109,
       "risk": 0.2200002670288086,
       "sector": "Financial Services",
       "status": "stop",
@@ -1403,10 +1449,10 @@
       ],
       "chart_path": "charts/HBAN_2026-11-13.png",
       "company_name": "Huntington Bancshares Incorporated",
-      "confirmation_bar_index": 114,
+      "confirmation_bar_index": 113,
       "confirmation_date": "2026-11-13",
       "confirmation_type": "pin",
-      "current_price": 14.670000076293945,
+      "current_price": 14.335000038146973,
       "entry_date": "2026-11-16",
       "entry_price": 15.829999923706055,
       "exit_date": "2026-11-16",
@@ -1418,7 +1464,7 @@
       },
       "hold_days": 0,
       "is_spring": true,
-      "mother_bar_index": 111,
+      "mother_bar_index": 110,
       "risk": 0.3099994659423828,
       "sector": "Financial Services",
       "status": "stop",
@@ -1468,10 +1514,10 @@
       ],
       "chart_path": "charts/KMB_2026-11-13.png",
       "company_name": "Kimberly-Clark Corporation",
-      "confirmation_bar_index": 114,
+      "confirmation_bar_index": 113,
       "confirmation_date": "2026-11-13",
       "confirmation_type": "mark_up",
-      "current_price": 109.2699966430664,
+      "current_price": 111.24500274658203,
       "entry_date": "2026-11-16",
       "entry_price": 110.19999694824219,
       "exit_date": "2026-11-18",
@@ -1483,14 +1529,14 @@
       },
       "hold_days": 2,
       "is_spring": false,
-      "mother_bar_index": 110,
+      "mother_bar_index": 109,
       "risk": 3.3199996948242188,
       "sector": "Consumer Defensive",
       "status": "stop",
       "stop_price": 106.87999725341797,
       "target_price": 116.83999633789062,
       "ticker": "KMB",
-      "yolo_conf": 0.42715004086494446
+      "yolo_conf": 0.4271499216556549
     },
     {
       "R": -1.0,
@@ -1533,10 +1579,10 @@
       ],
       "chart_path": "charts/KKR_2026-11-10.png",
       "company_name": "KKR & Co. Inc.",
-      "confirmation_bar_index": 111,
+      "confirmation_bar_index": 110,
       "confirmation_date": "2026-11-10",
       "confirmation_type": "mark_up",
-      "current_price": 96.16000366210938,
+      "current_price": 96.42440032958984,
       "entry_date": "2026-11-11",
       "entry_price": 100.7897629465979,
       "exit_date": "2026-11-16",
@@ -1548,82 +1594,140 @@
       },
       "hold_days": 5,
       "is_spring": false,
-      "mother_bar_index": 108,
+      "mother_bar_index": 107,
       "risk": 5.478568316059324,
       "sector": "Financial Services",
       "status": "stop",
       "stop_price": 95.31119463053858,
       "target_price": 111.74689957871655,
       "ticker": "KKR",
-      "yolo_conf": 0.29122525453567505
+      "yolo_conf": 0.29122528433799744
     },
     {
-      "R": -1.0,
+      "R": 0.24300909229440748,
       "bars": [
         {
-          "close": 107.23999786376953,
-          "date": "2026-10-30",
-          "high": 111.76000213623047,
-          "low": 106.55000305175781,
-          "open": 110.0999984741211
+          "close": 211.05999755859375,
+          "date": "2026-12-01",
+          "high": 215.97999572753906,
+          "low": 210.7899932861328,
+          "open": 214.86000061035156
         },
         {
-          "close": 107.83000183105469,
-          "date": "2026-11-02",
-          "high": 110.23999786376953,
-          "low": 107.2699966430664,
-          "open": 107.4800033569336
+          "close": 214.41000366210938,
+          "date": "2026-12-02",
+          "high": 214.91000366210938,
+          "low": 212.1300048828125,
+          "open": 212.8300018310547
         },
         {
-          "close": 106.94999694824219,
-          "date": "2026-11-03",
-          "high": 107.69999694824219,
-          "low": 105.11000061035156,
-          "open": 107.08999633789062
+          "close": 213.47000122070312,
+          "date": "2026-12-03",
+          "high": 213.5399932861328,
+          "low": 210.22000122070312,
+          "open": 211.05999755859375
         },
         {
-          "close": 112.05999755859375,
-          "date": "2026-11-04",
-          "high": 114.7300033569336,
-          "low": 110.26000213623047,
-          "open": 110.52999877929688
-        },
-        {
-          "close": 111.7699966430664,
-          "date": "2026-11-05",
-          "high": 113.4800033569336,
-          "low": 109.4000015258789,
-          "open": 112.5
+          "close": 219.55499267578125,
+          "date": "2026-12-04",
+          "high": 219.89999389648438,
+          "low": 216.92999267578125,
+          "open": 217.72999572753906
         }
       ],
-      "chart_path": "charts/LULU_2026-11-03.png",
-      "company_name": "lululemon athletica inc.",
-      "confirmation_bar_index": 106,
-      "confirmation_date": "2026-11-03",
-      "confirmation_type": "pin",
-      "current_price": 103.91000366210938,
-      "entry_date": "2026-11-04",
-      "entry_price": 110.52999877929688,
-      "exit_date": "2026-11-12",
-      "exit_price": 105.11000061035156,
+      "chart_path": "charts/MRSH_2026-12-03.png",
+      "company_name": "Marsh & McLennan Companies, Inc.",
+      "confirmation_bar_index": 126,
+      "confirmation_date": "2026-12-03",
+      "confirmation_type": "mark_up",
+      "current_price": 219.55499267578125,
+      "entry_date": "2026-12-04",
+      "entry_price": 217.72999572753906,
+      "exit_date": "2026-12-04",
+      "exit_price": 219.55499267578125,
       "filters": {
         "above_50sma": true,
         "hh_hl": true,
         "sma_cluster": true
       },
-      "hold_days": 8,
+      "hold_days": 0,
       "is_spring": true,
-      "mother_bar_index": 104,
-      "risk": 5.4199981689453125,
-      "sector": "Consumer Cyclical",
-      "status": "stop",
-      "stop_price": 105.11000061035156,
-      "target_price": 121.3699951171875,
-      "ticker": "LULU",
-      "yolo_conf": 0.0038366317749023438
+      "mother_bar_index": 124,
+      "risk": 7.5099945068359375,
+      "sector": "Financial Services",
+      "status": "open",
+      "stop_price": 210.22000122070312,
+      "target_price": 232.74998474121094,
+      "ticker": "MRSH",
+      "yolo_conf": 0.5410494804382324
     },
     {
-      "R": null,
+      "R": 0.5101220702521715,
+      "bars": [
+        {
+          "close": 48.13999938964844,
+          "date": "2026-11-30",
+          "high": 49.45000076293945,
+          "low": 47.52000045776367,
+          "open": 49.16999816894531
+        },
+        {
+          "close": 48.68000030517578,
+          "date": "2026-12-01",
+          "high": 48.88999938964844,
+          "low": 47.880001068115234,
+          "open": 47.880001068115234
+        },
+        {
+          "close": 48.060001373291016,
+          "date": "2026-12-02",
+          "high": 49.43000030517578,
+          "low": 47.9900016784668,
+          "open": 49.11000061035156
+        },
+        {
+          "close": 48.369998931884766,
+          "date": "2026-12-03",
+          "high": 48.4900016784668,
+          "low": 46.7599983215332,
+          "open": 47.369998931884766
+        },
+        {
+          "close": 50.4900016784668,
+          "date": "2026-12-04",
+          "high": 50.599998474121094,
+          "low": 49.22999954223633,
+          "open": 49.22999954223633
+        }
+      ],
+      "chart_path": "charts/MKC_2026-12-03.png",
+      "company_name": "McCormick & Company, Incorporated",
+      "confirmation_bar_index": 126,
+      "confirmation_date": "2026-12-03",
+      "confirmation_type": "ice_cream",
+      "current_price": 50.4900016784668,
+      "entry_date": "2026-12-04",
+      "entry_price": 49.22999954223633,
+      "exit_date": "2026-12-04",
+      "exit_price": 50.4900016784668,
+      "filters": {
+        "above_50sma": true,
+        "hh_hl": true,
+        "sma_cluster": true
+      },
+      "hold_days": 0,
+      "is_spring": true,
+      "mother_bar_index": 123,
+      "risk": 2.470001220703125,
+      "sector": "Consumer Defensive",
+      "status": "open",
+      "stop_price": 46.7599983215332,
+      "target_price": 54.17000198364258,
+      "ticker": "MKC",
+      "yolo_conf": 0.13077741861343384
+    },
+    {
+      "R": 1.4848506972329707,
       "bars": [
         {
           "close": 281.5347900390625,
@@ -1663,27 +1767,29 @@
       ],
       "chart_path": "charts/MCD_2026-12-02.png",
       "company_name": "McDonald's Corporation",
+      "confirmation_bar_index": 125,
       "confirmation_date": "2026-12-02",
       "confirmation_type": "mark_up",
-      "current_price": 278.6000061035156,
-      "entry_date": null,
-      "entry_price": null,
-      "exit_date": null,
-      "exit_price": null,
+      "current_price": 286.3999938964844,
+      "entry_date": "2026-12-03",
+      "entry_price": 277.0899963378906,
+      "exit_date": "2026-12-04",
+      "exit_price": 286.3999938964844,
       "filters": {
         "above_50sma": true,
         "hh_hl": true,
         "sma_cluster": true
       },
-      "hold_days": null,
+      "hold_days": 1,
       "is_spring": false,
-      "risk": null,
+      "mother_bar_index": 121,
+      "risk": 6.269989013671875,
       "sector": "Consumer Cyclical",
-      "status": "pending",
+      "status": "open",
       "stop_price": 270.82000732421875,
-      "target_price": 294.1600036621094,
+      "target_price": 289.6299743652344,
       "ticker": "MCD",
-      "yolo_conf": 0.36689358949661255
+      "yolo_conf": 0.3668936789035797
     },
     {
       "R": -1.0,
@@ -1726,10 +1832,10 @@
       ],
       "chart_path": "charts/MSFT_2026-11-13.png",
       "company_name": "Microsoft Corporation",
-      "confirmation_bar_index": 114,
+      "confirmation_bar_index": 113,
       "confirmation_date": "2026-11-13",
       "confirmation_type": "ice_cream",
-      "current_price": 476.5400085449219,
+      "current_price": 453.9549865722656,
       "entry_date": "2026-11-16",
       "entry_price": 524.0776192631334,
       "exit_date": "2026-11-17",
@@ -1741,14 +1847,70 @@
       },
       "hold_days": 1,
       "is_spring": true,
-      "mother_bar_index": 112,
+      "mother_bar_index": 111,
       "risk": 28.52489354647537,
       "sector": "Technology",
       "status": "stop",
       "stop_price": 495.5527257166581,
       "target_price": 581.1274063560842,
       "ticker": "MSFT",
-      "yolo_conf": 0.027781695127487183
+      "yolo_conf": 0.027781754732131958
+    },
+    {
+      "R": null,
+      "bars": [
+        {
+          "close": 92.6500015258789,
+          "date": "2026-12-01",
+          "high": 94.51000213623047,
+          "low": 92.48999786376953,
+          "open": 93.38999938964844
+        },
+        {
+          "close": 93.08000183105469,
+          "date": "2026-12-02",
+          "high": 94.06999969482422,
+          "low": 92.91000366210938,
+          "open": 93.06999969482422
+        },
+        {
+          "close": 90.8499984741211,
+          "date": "2026-12-03",
+          "high": 92.62000274658203,
+          "low": 90.62999725341797,
+          "open": 92.12999725341797
+        },
+        {
+          "close": 92.86000061035156,
+          "date": "2026-12-04",
+          "high": 93.22949981689453,
+          "low": 91.41000366210938,
+          "open": 92.20999908447266
+        }
+      ],
+      "chart_path": "charts/ORLY_2026-12-04.png",
+      "company_name": "O'Reilly Automotive, Inc.",
+      "confirmation_date": "2026-12-04",
+      "confirmation_type": "ice_cream",
+      "current_price": 92.86000061035156,
+      "entry_date": null,
+      "entry_price": null,
+      "exit_date": null,
+      "exit_price": null,
+      "filters": {
+        "above_50sma": true,
+        "hh_hl": true,
+        "sma_cluster": true
+      },
+      "hold_days": null,
+      "is_spring": false,
+      "risk": null,
+      "sector": "Consumer Cyclical",
+      "status": "pending",
+      "stop_price": 90.62999725341797,
+      "target_price": 97.32000732421875,
+      "ticker": "ORLY",
+      "yolo_conf": 0.6899219751358032
     },
     {
       "R": -1.0,
@@ -1791,10 +1953,10 @@
       ],
       "chart_path": "charts/PPL_2026-11-13.png",
       "company_name": "PPL Corporation",
-      "confirmation_bar_index": 114,
+      "confirmation_bar_index": 113,
       "confirmation_date": "2026-11-13",
       "confirmation_type": "mark_up",
-      "current_price": 35.630001068115234,
+      "current_price": 35.970001220703125,
       "entry_date": "2026-11-16",
       "entry_price": 35.880001068115234,
       "exit_date": "2026-11-18",
@@ -1806,17 +1968,17 @@
       },
       "hold_days": 2,
       "is_spring": false,
-      "mother_bar_index": 111,
+      "mother_bar_index": 110,
       "risk": 0.8100013732910156,
       "sector": "Utilities",
       "status": "stop",
       "stop_price": 35.06999969482422,
       "target_price": 37.500003814697266,
       "ticker": "PPL",
-      "yolo_conf": 0.6495068669319153
+      "yolo_conf": 0.6495066285133362
     },
     {
-      "R": 1.4705852182387034,
+      "R": 1.5252090065138226,
       "bars": [
         {
           "close": 195.5399932861328,
@@ -1856,22 +2018,22 @@
       ],
       "chart_path": "charts/PTC_2026-11-04.png",
       "company_name": "PTC Inc.",
-      "confirmation_bar_index": 107,
+      "confirmation_bar_index": 106,
       "confirmation_date": "2026-11-04",
       "confirmation_type": "ice_cream",
-      "current_price": 196.8800048828125,
+      "current_price": 196.94500732421875,
       "entry_date": "2026-11-05",
       "entry_price": 195.1300048828125,
-      "exit_date": "2026-12-02",
-      "exit_price": 196.8800048828125,
+      "exit_date": "2026-12-04",
+      "exit_price": 196.94500732421875,
       "filters": {
         "above_50sma": true,
         "hh_hl": true,
         "sma_cluster": true
       },
-      "hold_days": 27,
+      "hold_days": 29,
       "is_spring": false,
-      "mother_bar_index": 104,
+      "mother_bar_index": 103,
       "risk": 1.19000244140625,
       "sector": "Technology",
       "status": "open",
@@ -1921,10 +2083,10 @@
       ],
       "chart_path": "charts/PEG_2026-11-06.png",
       "company_name": "Public Service Enterprise Group Incorporated",
-      "confirmation_bar_index": 109,
+      "confirmation_bar_index": 108,
       "confirmation_date": "2026-11-06",
       "confirmation_type": "ice_cream",
-      "current_price": 76.55999755859375,
+      "current_price": 76.7699966430664,
       "entry_date": "2026-11-09",
       "entry_price": 73.26000213623047,
       "exit_date": "2026-11-16",
@@ -1936,17 +2098,203 @@
       },
       "hold_days": 7,
       "is_spring": false,
-      "mother_bar_index": 105,
+      "mother_bar_index": 104,
       "risk": 1.5699996948242188,
       "sector": "Utilities",
       "status": "target",
       "stop_price": 71.69000244140625,
       "target_price": 76.4000015258789,
       "ticker": "PEG",
-      "yolo_conf": 0.5100653767585754
+      "yolo_conf": 0.5100652575492859
     },
     {
-      "R": 0.07704582165350811,
+      "R": 0.06404786911050707,
+      "bars": [
+        {
+          "close": 363.239990234375,
+          "date": "2026-11-27",
+          "high": 364.6400146484375,
+          "low": 358.3399963378906,
+          "open": 363.5
+        },
+        {
+          "close": 359.55999755859375,
+          "date": "2026-11-30",
+          "high": 364.3399963378906,
+          "low": 359.0299987792969,
+          "open": 363.42999267578125
+        },
+        {
+          "close": 355.8299865722656,
+          "date": "2026-12-01",
+          "high": 359.2300109863281,
+          "low": 354.67999267578125,
+          "open": 359.05999755859375
+        },
+        {
+          "close": 358.42999267578125,
+          "date": "2026-12-02",
+          "high": 360.17999267578125,
+          "low": 353.8999938964844,
+          "open": 357.5
+        },
+        {
+          "close": 360.5199890136719,
+          "date": "2026-12-03",
+          "high": 360.8800048828125,
+          "low": 356.4800109863281,
+          "open": 357.2300109863281
+        }
+      ],
+      "chart_path": "charts/SHW_2026-12-03.png",
+      "company_name": "The Sherwin-Williams Company",
+      "confirmation_bar_index": 126,
+      "confirmation_date": "2026-12-03",
+      "confirmation_type": "mark_up",
+      "current_price": 366.3599853515625,
+      "entry_date": "2026-12-04",
+      "entry_price": 365.6099853515625,
+      "exit_date": "2026-12-04",
+      "exit_price": 366.3599853515625,
+      "filters": {
+        "above_50sma": true,
+        "hh_hl": true,
+        "sma_cluster": true
+      },
+      "hold_days": 0,
+      "is_spring": false,
+      "mother_bar_index": 122,
+      "risk": 11.709991455078125,
+      "sector": "Basic Materials",
+      "status": "open",
+      "stop_price": 353.8999938964844,
+      "target_price": 389.02996826171875,
+      "ticker": "SHW",
+      "yolo_conf": 0.039484262466430664
+    },
+    {
+      "R": null,
+      "bars": [
+        {
+          "close": 315.5899963378906,
+          "date": "2026-12-01",
+          "high": 325.3599853515625,
+          "low": 313.760009765625,
+          "open": 324.739990234375
+        },
+        {
+          "close": 315.9700012207031,
+          "date": "2026-12-02",
+          "high": 319.32000732421875,
+          "low": 314.54998779296875,
+          "open": 317.69000244140625
+        },
+        {
+          "close": 313.6499938964844,
+          "date": "2026-12-03",
+          "high": 315.1700134277344,
+          "low": 305.0799865722656,
+          "open": 312.5400085449219
+        },
+        {
+          "close": 320.010009765625,
+          "date": "2026-12-04",
+          "high": 321.44000244140625,
+          "low": 317.2500915527344,
+          "open": 317.3699951171875
+        }
+      ],
+      "chart_path": "charts/SYK_2026-12-04.png",
+      "company_name": "Stryker Corporation",
+      "confirmation_date": "2026-12-04",
+      "confirmation_type": "ice_cream",
+      "current_price": 320.010009765625,
+      "entry_date": null,
+      "entry_price": null,
+      "exit_date": null,
+      "exit_price": null,
+      "filters": {
+        "above_50sma": true,
+        "hh_hl": true,
+        "sma_cluster": true
+      },
+      "hold_days": null,
+      "is_spring": false,
+      "risk": null,
+      "sector": "Healthcare",
+      "status": "pending",
+      "stop_price": 305.0799865722656,
+      "target_price": 349.87005615234375,
+      "ticker": "SYK",
+      "yolo_conf": 0.6150693297386169
+    },
+    {
+      "R": 1.01811708379635,
+      "bars": [
+        {
+          "close": 214.74000549316406,
+          "date": "2026-11-30",
+          "high": 221.7100067138672,
+          "low": 214.64999389648438,
+          "open": 220.0
+        },
+        {
+          "close": 221.14999389648438,
+          "date": "2026-12-01",
+          "high": 221.6300048828125,
+          "low": 215.9199981689453,
+          "open": 217.97999572753906
+        },
+        {
+          "close": 212.97999572753906,
+          "date": "2026-12-02",
+          "high": 221.5800018310547,
+          "low": 211.24000549316406,
+          "open": 219.86000061035156
+        },
+        {
+          "close": 216.41000366210938,
+          "date": "2026-12-03",
+          "high": 219.05999755859375,
+          "low": 213.3300018310547,
+          "open": 213.39999389648438
+        },
+        {
+          "close": 216.80999755859375,
+          "date": "2026-12-04",
+          "high": 216.80999755859375,
+          "low": 213.58999633789062,
+          "open": 214.0
+        }
+      ],
+      "chart_path": "charts/TEL_2026-12-03.png",
+      "company_name": "TE Connectivity plc",
+      "confirmation_bar_index": 126,
+      "confirmation_date": "2026-12-03",
+      "confirmation_type": "ice_cream",
+      "current_price": 216.80999755859375,
+      "entry_date": "2026-12-04",
+      "entry_price": 214.0,
+      "exit_date": "2026-12-04",
+      "exit_price": 216.80999755859375,
+      "filters": {
+        "above_50sma": true,
+        "hh_hl": true,
+        "sma_cluster": true
+      },
+      "hold_days": 0,
+      "is_spring": false,
+      "mother_bar_index": 123,
+      "risk": 2.7599945068359375,
+      "sector": "Technology",
+      "status": "open",
+      "stop_price": 211.24000549316406,
+      "target_price": 219.51998901367188,
+      "ticker": "TEL",
+      "yolo_conf": 0.22035932540893555
+    },
+    {
+      "R": 0.35152385745898435,
       "bars": [
         {
           "close": 106.3499984741211,
@@ -1986,29 +2334,29 @@
       ],
       "chart_path": "charts/UAL_2026-11-23.png",
       "company_name": "United Airlines Holdings, Inc.",
-      "confirmation_bar_index": 120,
+      "confirmation_bar_index": 119,
       "confirmation_date": "2026-11-23",
       "confirmation_type": "ice_cream",
-      "current_price": 106.98999786376953,
+      "current_price": 108.69999694824219,
       "entry_date": "2026-11-24",
       "entry_price": 106.51000213623047,
-      "exit_date": "2026-12-02",
-      "exit_price": 106.98999786376953,
+      "exit_date": "2026-12-04",
+      "exit_price": 108.69999694824219,
       "filters": {
         "above_50sma": true,
         "hh_hl": true,
         "sma_cluster": true
       },
-      "hold_days": 8,
+      "hold_days": 10,
       "is_spring": false,
-      "mother_bar_index": 116,
+      "mother_bar_index": 115,
       "risk": 6.230003356933594,
       "sector": "Industrials",
       "status": "open",
       "stop_price": 100.27999877929688,
       "target_price": 118.97000885009766,
       "ticker": "UAL",
-      "yolo_conf": 0.3013717532157898
+      "yolo_conf": 0.3013719618320465
     },
     {
       "R": -1.0,
@@ -2051,10 +2399,10 @@
       ],
       "chart_path": "charts/V_2026-11-11.png",
       "company_name": "Visa Inc.",
-      "confirmation_bar_index": 112,
+      "confirmation_bar_index": 111,
       "confirmation_date": "2026-11-11",
       "confirmation_type": "mark_up",
-      "current_price": 433.1099853515625,
+      "current_price": 435.0450134277344,
       "entry_date": "2026-11-12",
       "entry_price": 429.3399963378906,
       "exit_date": "2026-11-17",
@@ -2066,17 +2414,17 @@
       },
       "hold_days": 5,
       "is_spring": true,
-      "mother_bar_index": 110,
+      "mother_bar_index": 109,
       "risk": 12.910003662109375,
       "sector": "Financial Services",
       "status": "stop",
       "stop_price": 416.42999267578125,
       "target_price": 455.1600036621094,
       "ticker": "V",
-      "yolo_conf": 0.26682186126708984
+      "yolo_conf": 0.26682180166244507
     },
     {
-      "R": null,
+      "R": 1.5288412867255987,
       "bars": [
         {
           "close": 65.33000183105469,
@@ -2115,10 +2463,68 @@
         }
       ],
       "chart_path": "charts/VMRK_2026-12-02.png",
-      "company_name": "AvalonBay Communities, Inc.",
+      "company_name": "Vivmark Residential",
+      "confirmation_bar_index": 125,
       "confirmation_date": "2026-12-02",
       "confirmation_type": "mark_up",
-      "current_price": 65.13999938964844,
+      "current_price": 66.45999908447266,
+      "entry_date": "2026-12-03",
+      "entry_price": 64.87000274658203,
+      "exit_date": "2026-12-04",
+      "exit_price": 66.45999908447266,
+      "filters": {
+        "above_50sma": true,
+        "hh_hl": true,
+        "sma_cluster": true
+      },
+      "hold_days": 1,
+      "is_spring": false,
+      "mother_bar_index": 121,
+      "risk": 1.0400009155273438,
+      "sector": "Real Estate",
+      "status": "open",
+      "stop_price": 63.83000183105469,
+      "target_price": 66.95000457763672,
+      "ticker": "VMRK",
+      "yolo_conf": 0.2643817365169525
+    },
+    {
+      "R": null,
+      "bars": [
+        {
+          "close": 76.8499984741211,
+          "date": "2026-12-01",
+          "high": 78.08000183105469,
+          "low": 76.69000244140625,
+          "open": 77.61000061035156
+        },
+        {
+          "close": 77.33999633789062,
+          "date": "2026-12-02",
+          "high": 77.61000061035156,
+          "low": 76.9800033569336,
+          "open": 77.05999755859375
+        },
+        {
+          "close": 76.62999725341797,
+          "date": "2026-12-03",
+          "high": 77.01000213623047,
+          "low": 75.8499984741211,
+          "open": 76.5199966430664
+        },
+        {
+          "close": 78.01354217529297,
+          "date": "2026-12-04",
+          "high": 78.26000213623047,
+          "low": 77.37999725341797,
+          "open": 77.79000091552734
+        }
+      ],
+      "chart_path": "charts/WRB_2026-12-04.png",
+      "company_name": "W. R. Berkley Corporation",
+      "confirmation_date": "2026-12-04",
+      "confirmation_type": "ice_cream",
+      "current_price": 78.01354217529297,
       "entry_date": null,
       "entry_price": null,
       "exit_date": null,
@@ -2131,15 +2537,15 @@
       "hold_days": null,
       "is_spring": false,
       "risk": null,
-      "sector": "Real Estate",
+      "sector": "Financial Services",
       "status": "pending",
-      "stop_price": 63.83000183105469,
-      "target_price": 67.75999450683594,
-      "ticker": "VMRK",
-      "yolo_conf": 0.2643817067146301
+      "stop_price": 75.8499984741211,
+      "target_price": 82.34062957763672,
+      "ticker": "WRB",
+      "yolo_conf": 0.6343696713447571
     },
     {
-      "R": null,
+      "R": 2.0,
       "bars": [
         {
           "close": 119.08999633789062,
@@ -2179,25 +2585,27 @@
       ],
       "chart_path": "charts/WEC_2026-12-02.png",
       "company_name": "WEC Energy Group, Inc.",
+      "confirmation_bar_index": 125,
       "confirmation_date": "2026-12-02",
       "confirmation_type": "ice_cream",
-      "current_price": 118.75,
-      "entry_date": null,
-      "entry_price": null,
-      "exit_date": null,
-      "exit_price": null,
+      "current_price": 120.33000183105469,
+      "entry_date": "2026-12-03",
+      "entry_price": 118.27999877929688,
+      "exit_date": "2026-12-04",
+      "exit_price": 121.45999145507812,
       "filters": {
         "above_50sma": true,
         "hh_hl": true,
         "sma_cluster": true
       },
-      "hold_days": null,
+      "hold_days": 1,
       "is_spring": false,
-      "risk": null,
+      "mother_bar_index": 121,
+      "risk": 1.589996337890625,
       "sector": "Utilities",
-      "status": "pending",
+      "status": "target",
       "stop_price": 116.69000244140625,
-      "target_price": 122.8699951171875,
+      "target_price": 121.45999145507812,
       "ticker": "WEC",
       "yolo_conf": 0.5870376825332642
     },
@@ -2242,10 +2650,10 @@
       ],
       "chart_path": "charts/WYNN_2026-11-18.png",
       "company_name": "Wynn Resorts, Limited",
-      "confirmation_bar_index": 117,
+      "confirmation_bar_index": 116,
       "confirmation_date": "2026-11-18",
       "confirmation_type": "ice_cream",
-      "current_price": 82.2699966430664,
+      "current_price": 81.73989868164062,
       "entry_date": "2026-11-19",
       "entry_price": 82.2300033569336,
       "exit_date": "2026-11-20",
@@ -2257,7 +2665,7 @@
       },
       "hold_days": 1,
       "is_spring": true,
-      "mother_bar_index": 115,
+      "mother_bar_index": 114,
       "risk": 2.600006103515625,
       "sector": "Consumer Cyclical",
       "status": "stop",
@@ -2265,16 +2673,74 @@
       "target_price": 87.43001556396484,
       "ticker": "WYNN",
       "yolo_conf": 0.11020508408546448
+    },
+    {
+      "R": 0.4541056837154788,
+      "bars": [
+        {
+          "close": 105.37000274658203,
+          "date": "2026-12-01",
+          "high": 108.31999969482422,
+          "low": 104.66999816894531,
+          "open": 108.20999908447266
+        },
+        {
+          "close": 105.72000122070312,
+          "date": "2026-12-02",
+          "high": 106.70999908447266,
+          "low": 105.19000244140625,
+          "open": 105.94000244140625
+        },
+        {
+          "close": 106.08999633789062,
+          "date": "2026-12-03",
+          "high": 106.12999725341797,
+          "low": 103.16000366210938,
+          "open": 104.38999938964844
+        },
+        {
+          "close": 109.18000030517578,
+          "date": "2026-12-04",
+          "high": 109.31500244140625,
+          "low": 106.8949966430664,
+          "open": 107.30000305175781
+        }
+      ],
+      "chart_path": "charts/ZBH_2026-12-03.png",
+      "company_name": "Zimmer Biomet Holdings, Inc.",
+      "confirmation_bar_index": 126,
+      "confirmation_date": "2026-12-03",
+      "confirmation_type": "ice_cream",
+      "current_price": 109.18000030517578,
+      "entry_date": "2026-12-04",
+      "entry_price": 107.30000305175781,
+      "exit_date": "2026-12-04",
+      "exit_price": 109.18000030517578,
+      "filters": {
+        "above_50sma": true,
+        "hh_hl": true,
+        "sma_cluster": true
+      },
+      "hold_days": 0,
+      "is_spring": true,
+      "mother_bar_index": 124,
+      "risk": 4.1399993896484375,
+      "sector": "Healthcare",
+      "status": "open",
+      "stop_price": 103.16000366210938,
+      "target_price": 115.58000183105469,
+      "ticker": "ZBH",
+      "yolo_conf": 0.3218773305416107
     }
   ],
-  "generated_at": "2026-12-03T08:38:33.639244+00:00",
+  "generated_at": "2026-12-04T15:38:46.763915+00:00",
   "pipeline_status": {
     "completed": true,
     "errors": [],
     "errors_truncated": 0,
     "failed_count": 0,
-    "generated_at": "2026-12-03T08:38:33.639244+00:00",
-    "run_id": "47068275859",
+    "generated_at": "2026-12-04T15:38:46.763915+00:00",
+    "run_id": "47367022138",
     "schema_version": 1,
     "style_substitutions": [],
     "succeeded_count": 503
