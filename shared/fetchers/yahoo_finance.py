@@ -617,6 +617,223 @@ class YahooFinanceFetcher:
             "capex_periods":  periods,
         }
 
+    # ── Market-history multiples ────────────────────────────────────────────
+    # A second opinion on value that does not depend on any growth or discount
+    # assumption: what the market has typically paid for this company's
+    # earnings, sales and book value, applied to today's figures.
+
+    # Fewest fiscal years a "typical" multiple may rest on.
+    MULTIPLE_MIN_YEARS = 3
+    # Fewest monthly closes (of 12) needed to average a fiscal year's price.
+    MULTIPLE_MIN_MONTHS = 9
+    # A share count that moves by more than this across the fiscal years on
+    # record points at an unrestated split, not at buybacks or issuance.
+    MULTIPLE_MAX_SHARE_SWING = 3.0
+
+    def get_monthly_closes(self, years=6):
+        """Monthly closing prices, adjusted for splits but not for dividends, or None.
+
+        Dividend-adjusted prices would understate what the market paid in earlier years.
+        """
+        try:
+            history = self.ticker.history(period=f"{years}y", interval="1mo", auto_adjust=False)
+            closes = history["Close"].dropna()
+            return closes if len(closes) else None
+        except Exception:
+            return None
+
+    def get_multiple_history(self, shares_now):
+        """Typical P/E, P/S and P/B over recent fiscal years, applied to today's figures.
+
+        `shares_now` is the current share count in the units of the quoted line
+        (see `get_total_shares_outstanding`). Returns the dict described in
+        `_multiple_history`, or None when there is no price history or no statements.
+        """
+        if self.financials is None:
+            self.fetch_all_data()
+        try:
+            quarterly_financials = self.ticker.quarterly_financials
+        except Exception:
+            quarterly_financials = None
+        return self._multiple_history(
+            self.financials, self.balance_sheet,
+            quarterly_financials, self.quarterly_balance_sheet,
+            self.get_monthly_closes(), shares_now,
+        )
+
+    @classmethod
+    def _multiple_history(cls, financials, balance_sheet, quarterly_financials,
+                          quarterly_balance_sheet, monthly_closes, shares_now):
+        """Pure calculation behind `get_multiple_history` (no network).
+
+        For each fiscal year on record: average monthly close over that year,
+        divided by the year's earnings, revenue and book value per share. The
+        "typical" multiple is the median of those years, which one unusual year
+        cannot drag the way it drags a mean. Value = typical multiple × today's
+        per-share figure (trailing twelve months, or latest quarter for book value).
+
+        Frames are yfinance statements (newest column first). Returns None when
+        nothing can be computed, else:
+            {"periods": ["FY2023", ...],            oldest first
+             "avg_price": [...],
+             "pe": {...}, "ps": {...}, "pb": {...}}
+        where each multiple holds
+            {"by_period": [float | None, ...], "typical": float | None,
+             "years_used": int, "per_share_now": float | None,
+             "now_basis": "ttm" | "mrq" | "annual" | None,
+             "value": float | None, "reason": None | "too_few_years" | "not_positive_now"}
+        """
+        def is_num(v):
+            return isinstance(v, (int, float)) and v == v
+
+        def row(frame, names):
+            if frame is None or getattr(frame, "empty", True):
+                return None
+            for name in names:
+                if name in frame.index:
+                    series = frame.loc[name].dropna()
+                    if len(series):
+                        return series
+            return None
+
+        if monthly_closes is None or len(monthly_closes) == 0 or not is_num(shares_now) or shares_now <= 0:
+            return None
+
+        revenue = row(financials, ["Total Revenue", "Operating Revenue"])
+        income = row(financials, ["Net Income Common Stockholders", "Net Income"])
+        avg_shares = row(financials, ["Diluted Average Shares", "Basic Average Shares"])
+        equity = row(balance_sheet, ["Stockholders Equity", "Common Stock Equity"])
+        end_shares = row(balance_sheet, ["Ordinary Shares Number", "Share Issued"])
+        if avg_shares is None:
+            avg_shares = end_shares
+        if avg_shares is None:
+            return None
+
+        # A statement may count shares in different units from the quoted line:
+        # depositary receipts, or share classes quoted at a fraction of another
+        # (Berkshire reports average shares in B units and period-end shares in
+        # A units). Buybacks and issuance never move the ratio far, so only a
+        # large gap is treated as a unit, and each row gets its own factor.
+        def unit_for(series):
+            if series is None:
+                return 1.0
+            latest = float(series.iloc[0])
+            if latest <= 0:
+                return 1.0
+            ratio = float(shares_now) / latest
+            return ratio if (ratio < 0.5 or ratio > 2.0) else 1.0
+
+        avg_unit, end_unit = unit_for(avg_shares), unit_for(end_shares)
+
+        closes = monthly_closes.dropna()
+        index = pd.to_datetime(closes.index)
+        if getattr(index, "tz", None) is not None:
+            index = index.tz_localize(None)
+        months = index.to_period("M")
+        close_by_month = {}
+        for month, value in zip(months, closes.values):
+            close_by_month[month] = float(value)   # a later duplicate wins
+
+        def value_at(series, col):
+            if series is None or col not in series.index:
+                return None
+            v = series.loc[col]
+            return float(v) if is_num(v) else None
+
+        # Up to four fiscal years, oldest first.
+        columns = list(avg_shares.index[:4])[::-1]
+        periods, avg_price = [], []
+        pe, ps, pb, share_counts = [], [], [], []
+        for col in columns:
+            try:
+                end_month = pd.Timestamp(col).to_period("M")
+            except Exception:
+                continue
+            year_closes = [close_by_month[end_month - k] for k in range(12) if (end_month - k) in close_by_month]
+            if len(year_closes) < cls.MULTIPLE_MIN_MONTHS:
+                continue
+            price = sum(year_closes) / len(year_closes)
+            shares = value_at(avg_shares, col)
+            if not shares or shares <= 0:
+                continue
+            shares *= avg_unit
+            book_shares = value_at(end_shares, col)
+            book_shares = book_shares * end_unit if book_shares and book_shares > 0 else shares
+
+            def multiple(total, count):
+                if total is None or total <= 0:
+                    return None
+                return price / (total / count)
+
+            periods.append(f"FY{pd.Timestamp(col).year}")
+            avg_price.append(round(price, 2))
+            share_counts.append(shares)
+            pe.append(multiple(value_at(income, col), shares))
+            ps.append(multiple(value_at(revenue, col), shares))
+            pb.append(multiple(value_at(equity, col), book_shares))
+
+        if not periods:
+            return None
+        if max(share_counts) / min(share_counts) > cls.MULTIPLE_MAX_SHARE_SWING:
+            return None
+
+        def trailing_sum(names):
+            """(sum of the latest four quarters, "ttm") or (latest fiscal year, "annual")."""
+            quarterly = row(quarterly_financials, names)
+            if quarterly is not None and len(quarterly) >= 4:
+                try:
+                    spans_a_year = abs((quarterly.index[0] - quarterly.index[3]).days) <= 300
+                except Exception:
+                    spans_a_year = True
+                if spans_a_year:   # four half-year periods would cover two years
+                    return float(quarterly.iloc[:4].sum()), "ttm"
+            annual = row(financials, names)
+            if annual is not None:
+                return float(annual.iloc[0]), "annual"
+            return None, None
+
+        income_now, income_basis = trailing_sum(["Net Income Common Stockholders", "Net Income"])
+        revenue_now, revenue_basis = trailing_sum(["Total Revenue", "Operating Revenue"])
+        q_equity = row(quarterly_balance_sheet, ["Stockholders Equity", "Common Stock Equity"])
+        if q_equity is not None:
+            equity_now, equity_basis = float(q_equity.iloc[0]), "mrq"
+        elif equity is not None:
+            equity_now, equity_basis = float(equity.iloc[0]), "annual"
+        else:
+            equity_now, equity_basis = None, None
+
+        def summarise(by_period, total_now, basis):
+            seen = sorted(v for v in by_period if v is not None)
+            typical = None
+            if len(seen) >= cls.MULTIPLE_MIN_YEARS:
+                mid = len(seen) // 2
+                typical = seen[mid] if len(seen) % 2 else (seen[mid - 1] + seen[mid]) / 2
+            per_share = total_now / float(shares_now) if total_now is not None else None
+            value = reason = None
+            if typical is None:
+                reason = "too_few_years"
+            elif per_share is None or per_share <= 0:
+                reason = "not_positive_now"
+            else:
+                value = round(typical * per_share, 2)
+            return {
+                "by_period":     [round(v, 2) if v is not None else None for v in by_period],
+                "typical":       round(typical, 2) if typical is not None else None,
+                "years_used":    len(seen),
+                "per_share_now": round(per_share, 4) if per_share is not None else None,
+                "now_basis":     basis if per_share is not None else None,
+                "value":         value,
+                "reason":        reason,
+            }
+
+        return {
+            "periods":   periods,
+            "avg_price": avg_price,
+            "pe": summarise(pe, income_now, income_basis),
+            "ps": summarise(ps, revenue_now, revenue_basis),
+            "pb": summarise(pb, equity_now, equity_basis),
+        }
+
     def get_financial_trends(self):
         """
         Extract annual historical trends + TTM for the financial overview charts.

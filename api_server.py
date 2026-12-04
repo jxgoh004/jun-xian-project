@@ -244,6 +244,21 @@ def fetch_stock(symbol):
     best_beta = beta
     discount_rate_pct = beta_to_discount_rate(best_beta, exchange)
 
+    # ── Market-history multiples ──────────────────────────────────────────────
+    # What the market has typically paid for this company's earnings, sales and
+    # book value, applied to today's figures: a second opinion that uses no
+    # growth or discount assumption. Skipped when the statements and the share
+    # price are in different currencies, because each year's multiple would
+    # then carry that year's exchange rate.
+    if not currency_unverified and trading_currency and currency != trading_currency:
+        multiples = {"available": False, "reason": "currency"}
+    else:
+        try:
+            history = yf.get_multiple_history(shares_raw)
+        except Exception:
+            history = None
+        multiples = dict(history, available=True) if history else {"available": False, "reason": "history"}
+
     # ── 3. Build response ─────────────────────────────────────────────────────
     result = {
         # Company
@@ -294,6 +309,11 @@ def fetch_stock(symbol):
         "beta":              safe_float(best_beta),
         "beta_source":       beta_source,   # "yahoo" | "computed" | None
         "discount_rate_pct": discount_rate_pct,
+
+        # Typical P/E, P/S and P/B over recent fiscal years and the value each
+        # implies today (see YahooFinanceFetcher._multiple_history).
+        # {"available": False, "reason": "currency" | "history"} when not computed.
+        "multiples": multiples,
 
         # True when Yahoo withheld the reporting currency and `currency` is the
         # trading currency instead — wrong for foreign filers listed in the US

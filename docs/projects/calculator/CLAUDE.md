@@ -29,6 +29,24 @@ Jun Xian built this to show how finance domain knowledge can be encoded into a p
 
 5. **Verify panel** — after fetching, the UI surfaces key financial figures with source attribution so the user can sanity-check the auto-filled inputs before running the model.
 
+6. **Model comparison** — under the headline value, a bar chart sets every model's value per share against the share price, so the single number is read as one of several. Two families:
+   - **Discounted cash flow** — the same 20-year model on each base (operating cash flow, free cash flow, normalized FCF, net income), at the growth and discount rates in the inputs panel. Clicking a row switches the calculator to that base. For financial companies only the net income row is drawn.
+   - **What the market has paid** — the company's own median P/E, P/S and P/B over the last four fiscal years, applied to today's earnings, sales and book value per share. These use no growth or discount assumption, so they are an independent check on the first family and do not move when those inputs change.
+
+   The headline above the chart says how many models put the value above the price and gives each family's range. A bar beyond three times the price (the screener's plausibility limit) is cut off with a notched end so it cannot flatten the others. "Figures behind the chart" opens the same numbers as tables, including each fiscal year's multiple.
+
+## Market-history multiples
+
+Computed by `YahooFinanceFetcher.get_multiple_history()` and returned by the API as `multiples`.
+
+- A fiscal year's multiple = average monthly close over that year (adjusted for splits, not dividends) ÷ that year's earnings, revenue or book value per share. The typical multiple is the **median** of the years on record, because with four data points one unusual year would drag a mean.
+- Value = typical multiple × today's per-share figure: trailing twelve months for earnings and revenue, latest quarter for book value, latest fiscal year for half-yearly filers.
+- A multiple needs at least three usable years (a loss year has no P/E) and a positive figure today; otherwise the row says why instead of showing a bar.
+- Share counts in the statements are restated to the quoted line when they are in different units (depositary receipts; Berkshire, whose average and period-end counts are in different classes). A count that moves more than 3× across the years is treated as an unrestated split and nothing is returned.
+- Not computed when the statements and the share price are in different currencies (`{"available": false, "reason": "currency"}`), because each year's multiple would carry that year's exchange rate. Not available from the nightly screener snapshot, so the rows read "needs live data" when the live server is offline.
+
+Limits: Yahoo provides four fiscal years, so "typical" is a short memory, and a company whose multiple has re-rated for good reasons will look expensive or cheap against it.
+
 ## Data flow for growth
 
 The page calls the live API first. If the ticker is in the nightly screener snapshot with a FinViz-sourced growth rate, that rate replaces the API's Yahoo estimate (`applyScreenerGrowth`). The snapshot is also the fallback when the live server is offline, and it fills in beta, discount rate, company name, sector and industry when the live API returns them empty (`fillGapsFromSnapshot`) — Yahoo sometimes withholds the company profile from the API host. A link under the growth field opens FinViz so users can enter a figure by hand.
@@ -59,14 +77,15 @@ Yahoo rate-limits its company-profile endpoint (HTTP 429) for the API host's sha
 ```
 index.html                          # This page — all UI logic in vanilla JS
 api_server.py                       # Flask endpoint: /api/fetch-stock/<symbol>
-shared/fetchers/yahoo_finance.py    # Pulls financials, beta, share count, analyst growth
+shared/fetchers/yahoo_finance.py    # Pulls financials, beta, share count, analyst growth, market-history multiples
+tests/test_multiple_history.py      # Multiples calculation, the API field and the chart helpers
 ```
 
 ## UI layout
 
 - **Search bar** — ticker input + Fetch button + Calculate button
 - **Left column** — editable input fields (cash flow, growth rates, discount rate, shares, debt, cash)
-- **Right column** — results: intrinsic value, margin of safety, 20-year cash flow table, source data verification panel
+- **Right column** — results: intrinsic value, model comparison chart, margin of safety, 20-year cash flow table, source data verification panel
 - **Server status badge** — shows whether the live Render backend is reachable; inputs can still be entered manually if offline
 
 ## Design choices worth noting
