@@ -23,9 +23,31 @@ The screener shows the same DCF methodology operating at scale — a batch pipel
 
 3. **Stock overview page** (`stock.html`) — clicking a screener row deep-links to a per-stock page that shows:
    - Key financial snapshot (market cap, P/E, EPS, book value, etc.)
-   - Spider/radar chart across 5 dimensions (valuation, profitability, growth, financial health, momentum)
+   - Six quality scores (predictability, profitability, growth, economic moat, financial strength, valuation) as a radar chart, each listed beside it with the figures it rests on — see "Quality scores" below
    - Embedded TradingView price chart
    - DCF result summary
+
+## Quality scores (stock page)
+
+Six scores from 0 to 10. The rules live in `quality.js` (`Quality.score(stock)`), which has no page code in it: `stock.html` loads it and the tests run it under Node. Scores are computed in the browser from the record already in `data.json`, so the nightly snapshot did not have to change.
+
+| Pillar | Parts (each scored 0–10; the pillar is their plain average) |
+|---|---|
+| Predictability | The gap between the best and worst fiscal year's growth, for revenue, operating income and operating cash flow |
+| Profitability | Return on invested capital, return on equity, operating margin, free cash flow margin |
+| Growth | Analysts' expected earnings growth; revenue growth a year over the fiscal years on record |
+| Economic Moat | The moat analyzer's score and label (`moat_score`, `moat`), with a link to the moat page |
+| Financial Strength | Net debt in years of operating cash flow; the share of fiscal years with positive free cash flow |
+| Valuation | The discount to intrinsic value. Shows the screener's valuation label in place of High / Medium / Low |
+
+- **Bands** — each part runs on a straight line between the figure that scores 0 and the figure that scores 10 (`Quality.RULES.bands`). 7 or more reads High, 4 or more Medium, anything lower Low. The page's "How the scores are built" table is written from `RULES`, so it cannot drift from the code
+- **Calibration** — round numbers. Where a measure has a natural end the band uses it (no net debt scores 10; free cash flow positive every year scores 10; a price half of intrinsic value scores 10). The predictability bands were set on the December 2026 snapshot so that about a third of the index reads High, a third Medium and a third Low; the others so the middle company lands near the middle of the scale
+- **Predictability is measured on growth rates, not margins** — steadiness in margin points flatters thin-margin businesses. In the December 2026 snapshot Walmart's operating margin moved one point in four years and Microsoft's five, yet Walmart's operating income growth ranged from +2% to +32% a year against Microsoft's +17% to +24%. Growth of the line itself treats both alike (`test_thin_and_fat_margins_are_judged_alike`)
+- **Withheld rather than invented** — a part with nothing to measure has no score and is left out of the average: fewer than three fiscal years on record; return on equity when equity is negative; Financial Strength for the financial sector (a bank's debt is raw material); Valuation when the screener's rating is low confidence or not rated. A line at or below zero in any fiscal year scores 0 for predictability
+- **Financial sector** (sector Financial Services, the same test as the valuation basis) — predictability uses revenue and net income; profitability uses return on equity and net margin
+- **Return on invested capital** — defined as in `economic-moat/moat_scoring.py`: the latest fiscal year's operating income after 21% tax, over equity plus debt less cash, where cash can remove at most half. A test checks the two agree on every snapshot record. Margins and return on equity are the latest twelve months
+
+Limits: Yahoo provides four fiscal years, so "predictable" means over those years, not a business cycle, and one unusual year (a tax deposit, a legal charge) moves a score. One scale serves every sector, so utilities and property companies, which borrow heavily by design, score low on Financial Strength. Berkshire Hathaway scores 0 on predictability because the revenue and net income Yahoo reports for it include investment gains and losses.
 
 ## Key files
 
@@ -34,7 +56,9 @@ scripts/fetch_sp500.py              # Batch DCF runner — regenerates data.json
 docs/projects/screener/
   index.html                        # Screener table UI
   stock.html                        # Per-stock overview page
+  quality.js                        # Quality score rules for the stock page (no page code)
   data.json                         # Static snapshot of ~500 S&P 500 DCF results
+tests/test_quality_scores.py        # Quality score rules, run under Node
 ```
 
 ## UI layout (index.html)
