@@ -342,17 +342,26 @@
 
     #radar-canvas { display: block; margin: 0 auto; }
 
-    .score-rows { display: flex; flex-direction: column; gap: 0; height: 100%; justify-content: space-between; }
-    .score-row {
-      display: grid;
-      grid-template-columns: minmax(120px, 190px) minmax(0, 1fr) 44px;
-      align-items: center;
-      gap: 16px;
-      padding: 10px 0;
+    /* One block per pillar: name, score and rank; a bar; then the parts the score rests on. */
+    .score-rows { display: flex; flex-direction: column; gap: 18px; }
+    .score-head { display: flex; align-items: baseline; gap: 10px; margin-bottom: 7px; }
+    .sr-label { flex: 1; min-width: 0; font-size: 15px; font-weight: 500; color: var(--text); }
+    .sr-num {
+      font-size: 16px;
+      font-weight: 600;
+      color: var(--text-bright);
+      font-variant-numeric: tabular-nums;
     }
-    .sr-label { font-size: 15px; font-weight: 500; color: var(--text); }
+    .sr-num.none { color: var(--text-dim); font-weight: 400; }
+    .sr-rank {
+      padding: 2px 7px;
+      background: var(--surface2);
+      font-size: 11px; font-weight: 600; line-height: 1.4;
+      text-transform: uppercase; letter-spacing: .06em;
+      color: var(--text); white-space: nowrap;
+    }
     .sr-bar-track {
-      width: 100%; height: 10px;
+      width: 100%; height: 8px;
       background: var(--border);
       border-radius: 0;
       overflow: hidden;
@@ -363,14 +372,34 @@
       width: 0;
       transition: width .8s cubic-bezier(.4,0,.2,1);
     }
-    .sr-num {
-      font-size: 16px;
-      font-weight: 600;
-      color: var(--text-bright);
-      min-width: 30px;
-      text-align: right;
+    .sr-parts {
+      display: grid;
+      grid-template-columns: minmax(0, 200px) minmax(0, 1fr) 30px;
+      column-gap: 14px; row-gap: 3px;
+      margin-top: 8px;
+      font-size: 13px; line-height: 1.4;
+      color: var(--text-dim);
       font-variant-numeric: tabular-nums;
     }
+    .sp-label { color: var(--text); }
+    .sp-score { text-align: right; font-weight: 500; color: var(--text); }
+    .sr-note { margin-top: 8px; max-width: 62ch; font-size: 13px; line-height: 1.45; color: var(--text-dim); }
+    .score-method { margin-top: 20px; }
+    .score-method summary {
+      width: fit-content; cursor: pointer;
+      font-size: 13px; font-weight: 500; color: var(--ink);
+      text-decoration: underline; text-decoration-thickness: 1.5px; text-underline-offset: 3px;
+    }
+    .score-method summary:hover { text-decoration-thickness: 2.5px; }
+    .score-method p { margin-top: 10px; max-width: 68ch; font-size: 13px; line-height: 1.5; color: var(--text-dim); }
+    .score-method table { width: 100%; margin-top: 12px; border-collapse: collapse; font-size: 13px; font-variant-numeric: tabular-nums; }
+    .score-method th {
+      padding: 7px 10px; background: var(--surface2); text-align: left;
+      font-size: 11px; font-weight: 600; text-transform: uppercase; letter-spacing: .06em; color: var(--text-dim);
+    }
+    .score-method td { padding: 6px 10px; vertical-align: top; color: var(--text); }
+    .score-method tbody tr:nth-child(odd) { background: var(--bg); }
+    .score-method td:nth-child(n+3), .score-method th:nth-child(n+3) { text-align: right; white-space: nowrap; }
 
     /* ── Stats grid (2 tables) ── */
     .stats-grid {
@@ -674,8 +703,21 @@
       .panel-body { padding: 16px 16px 20px; }
       .stat-table td { padding: 0 16px; }
       .wk52-cell { padding: 8px 16px 12px !important; }
-      .score-row { grid-template-columns: 128px minmax(0, 1fr) 36px; gap: 12px; }
       .sr-label { font-size: 14px; }
+      /* A part's figure drops under its name; its score stays on the right */
+      .sr-parts { grid-template-columns: minmax(0, 1fr) 30px; }
+      .sp-label { grid-column: 1; }
+      .sp-text { grid-column: 1; margin-bottom: 4px; }
+      .sp-score { grid-column: 2; grid-row: span 2; align-self: start; }
+      /* The rules table stacks: each part on its own line, its two figures beneath */
+      .score-method thead, .score-method td:first-child { display: none; }
+      .score-method table, .score-method tbody { display: block; }
+      .score-method tr { display: grid; grid-template-columns: 1fr 1fr; column-gap: 12px; padding: 8px 10px; }
+      .score-method td { padding: 0; }
+      .score-method td:nth-child(2) { grid-column: 1 / -1; margin-bottom: 3px; font-weight: 500; }
+      .score-method td:nth-child(n+3) { text-align: left; white-space: normal; color: var(--text-dim); }
+      .score-method td:nth-child(3)::before { content: "Scores 0 at "; }
+      .score-method td:nth-child(4)::before { content: "Scores 10 at "; }
       .trends-header { padding: 18px 16px 0; }
       .trends-tabs { margin-left: 0; width: 100%; flex-direction: column; }
       .trend-tab { margin-left: 0; margin-top: -1.5px; width: 100%; }
@@ -744,7 +786,7 @@
             <span class="panel-header-title">Investment Profile</span>
           </div>
           <div class="panel-body">
-            <canvas id="radar-canvas" width="280" height="280" aria-label="6-dimension investment profile radar chart"></canvas>
+            <canvas id="radar-canvas" width="280" height="280" role="img" aria-label="Radar chart of the six quality scores listed beside it"></canvas>
           </div>
         </div>
         <div class="panel">
@@ -754,6 +796,7 @@
           </div>
           <div class="panel-body">
             <div class="score-rows" id="score-rows"></div>
+            <details class="score-method" id="score-method"></details>
           </div>
         </div>
       </div>
@@ -861,6 +904,8 @@
     </div><!-- /main-content -->
   </div>
 
+  <!-- Quality scores: pure functions shared with the tests (window.Quality) -->
+  <script src="quality.js"></script>
   <script>
   (function () {
 
@@ -953,50 +998,9 @@
       return '#0d5c63';
     }
 
-    // ── Spider score computation ─────────────────────────────────────────────
-    function computeSpiderScores(stock) {
-      var roe      = stock.return_on_equity;      // decimal e.g. 1.52
-      var fcfM     = stock.fcf_m;
-      var revM     = stock.revenue_ttm_m;
-      var growthPct= stock.growth_1_5_pct;
-      var moatScore= stock.moat_score;
-      var discount = stock.discount_pct;
-      var mktCapM  = stock.market_cap_m;
-
-      // 1. Predictability — ROE proxy (capped at 100% ROE → 10)
-      var pred = (roe != null)
-        ? Math.min(10, Math.max(0, Math.min(roe, 1.0) * 10))
-        : null;
-
-      // 2. Profitability — FCF margin (25% margin → 10)
-      var prof = (fcfM != null && revM != null && revM > 0)
-        ? Math.min(10, Math.max(0, (fcfM / revM) * 40))
-        : null;
-
-      // 3. Growth — 5Y EPS growth rate (20% → 10)
-      var grow = (growthPct != null)
-        ? Math.min(10, Math.max(0, growthPct / 2))
-        : null;
-
-      // 4. Economic Moat — direct score
-      var moat = (moatScore != null)
-        ? Math.min(10, Math.max(0, moatScore))
-        : null;
-
-      // 5. Financial Strength — FCF yield (5% yield → 10, centered at 0 → 5)
-      var finStr = (fcfM != null && mktCapM != null && mktCapM > 0)
-        ? Math.min(10, Math.max(0, 5 + (fcfM / mktCapM) * 100))
-        : null;
-
-      // 6. Valuation — discount to IV (50% discount → 10, 0% → 5, -50% → 0)
-      var val = (discount != null)
-        ? Math.min(10, Math.max(0, 5 + discount * 0.1))
-        : null;
-
-      return [pred, prof, grow, moat, finStr, val];
-    }
-
     // ── Radar chart (6-axis) ─────────────────────────────────────────────────
+    // The six scores and the parts behind them come from quality.js (Quality.score),
+    // in this order.
     var SPIDER_LABELS = [
       'Predict-\nability',
       'Profit-\nability',
@@ -1491,35 +1495,65 @@
     }
 
     // ── Score rows ───────────────────────────────────────────────────────────
-    var SCORE_ROW_LABELS = [
-      'Predictability',
-      'Profitability',
-      'Growth',
-      'Economic Moat',
-      'Financial Strength',
-      'Valuation'
-    ];
-
-    function renderScoreRows(scores) {
+    // One block per pillar: its score and rank, a bar, then each part the score
+    // rests on with its own figure and score, or the reason there is no score.
+    function renderScoreRows(pillars, stock) {
       var container = document.getElementById('score-rows');
       container.innerHTML = '';
-      scores.forEach(function(score, idx) {
-        var display = score != null ? score.toFixed(1) : '—';
-        var color   = scoreColor(score);
-        var row = document.createElement('div');
-        row.className = 'score-row';
-        row.innerHTML =
-          '<span class="sr-label">' + SCORE_ROW_LABELS[idx] + '</span>' +
-          '<div class="sr-bar-track"><div class="sr-bar-fill" id="sbar-' + idx + '" style="background:' + color + '"></div></div>' +
-          '<span class="sr-num" style="color:' + (score != null ? 'var(--text-bright)' : 'var(--text-dim)') + '">' + display + '</span>';
-        container.appendChild(row);
+      pillars.forEach(function(p, idx) {
+        var has = p.score != null;
+        var block = document.createElement('div');
+        block.className = 'score-block';
+        var html =
+          '<div class="score-head">' +
+            '<span class="sr-label">' + escHtml(p.label) + '</span>' +
+            (has && p.rank ? '<span class="sr-rank">' + escHtml(p.rank) + '</span>' : '') +
+            '<span class="sr-num' + (has ? '' : ' none') + '">' + (has ? p.score.toFixed(1) : '—') + '</span>' +
+          '</div>' +
+          '<div class="sr-bar-track"><div class="sr-bar-fill" id="sbar-' + idx + '" style="background:' + scoreColor(p.score) + '"></div></div>';
+        if (p.parts.length) {
+          html += '<div class="sr-parts">' + p.parts.map(function(q) {
+            return '<span class="sp-label">' + escHtml(q.label) + '</span>' +
+                   '<span class="sp-text">' + escHtml(q.text) + '</span>' +
+                   '<span class="sp-score">' + (q.score != null ? q.score.toFixed(1) : '—') + '</span>';
+          }).join('') + '</div>';
+        }
+        if (p.note) {
+          html += '<p class="sr-note">' + escHtml(p.note) +
+            (p.key === 'moat' && has
+              ? ' <a href="../moat/index.html?ticker=' + encodeURIComponent(stock.ticker) + '">See the moat analysis</a>'
+              : '') + '</p>';
+        }
+        block.innerHTML = html;
+        container.appendChild(block);
         setTimeout(function(i, s) {
           return function() {
             var bar = document.getElementById('sbar-' + i);
             if (bar && s != null) bar.style.width = (s * 10) + '%';
           };
-        }(idx, score), 200 + idx * 60);
+        }(idx, p.score), 200 + idx * 60);
       });
+    }
+
+    // The scoring rules as a table, written from the rules themselves so it cannot drift.
+    function renderScoreMethod() {
+      var rules = Quality.RULES;
+      var rows = Quality.describeRules().map(function(r) {
+        return '<tr role="row"><td role="cell">' + escHtml(r.pillar) + '</td><td role="cell">' + escHtml(r.part) +
+               '</td><td role="cell">' + escHtml(r.zero) + '</td><td role="cell">' + escHtml(r.full) + '</td></tr>';
+      }).join('');
+      document.getElementById('score-method').innerHTML =
+        '<summary>How the scores are built</summary>' +
+        '<p>Each part is scored from 0 to 10 on a straight line between the two figures below, and a pillar is the plain average of its parts. ' +
+        rules.rank.high + ' or more reads High, ' + rules.rank.medium + ' or more Medium, anything lower Low. ' +
+        'For predictability, a line that was at or below zero in any fiscal year scores 0. ' +
+        'The figures cover the four fiscal years Yahoo Finance provides, so they describe recent years, not a full business cycle. ' +
+        'One scale serves every sector, so businesses that borrow heavily by design, such as utilities and property companies, score low on financial strength. ' +
+        'Economic Moat is the score from the moat analysis.</p>' +
+        // Explicit roles: on phones the rows are laid out as grids, which would otherwise drop the table semantics.
+        '<table role="table"><thead role="rowgroup"><tr role="row"><th role="columnheader">Pillar</th><th role="columnheader">Part</th>' +
+        '<th role="columnheader">Scores 0 at</th><th role="columnheader">Scores 10 at</th></tr></thead>' +
+        '<tbody role="rowgroup">' + rows + '</tbody></table>';
     }
 
     // ── Stat table builder ───────────────────────────────────────────────────
@@ -1687,11 +1721,12 @@
       // TradingView chart
       initChart(stock.ticker);
 
-      // Spider scores
-      var scores = computeSpiderScores(stock);
-      var colors = scores.map(scoreColor);
-      drawRadar(document.getElementById('radar-canvas'), scores, colors);
-      renderScoreRows(scores);
+      // Quality scores: radar, then each pillar with the parts behind it
+      var quality = Quality.score(stock);
+      var colors = quality.scores.map(scoreColor);
+      drawRadar(document.getElementById('radar-canvas'), quality.scores, colors);
+      renderScoreRows(quality.pillars, stock);
+      renderScoreMethod();
 
       // Financial Snapshot table
       var ocfNiRatio = (stock.ocf_m != null && stock.ni_ttm_m != null && stock.ni_ttm_m !== 0)
