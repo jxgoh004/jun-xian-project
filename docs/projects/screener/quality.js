@@ -28,8 +28,8 @@
  * Yahoo provides four fiscal years, so "best and worst year" means among those
  * years, not over a business cycle.
  *
- * Pure functions with no DOM: loaded by stock.html (global `Quality`) and by
- * the tests under Node.
+ * Pure functions with no DOM: loaded by stock.html and by the screener table
+ * in index.html (global `Quality`), and by the tests under Node.
  */
 (function (root, factory) {
   if (typeof module === 'object' && module.exports) { module.exports = factory(); }

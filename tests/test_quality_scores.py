@@ -1,10 +1,11 @@
-"""Quality scores on the screener's stock page (docs/projects/screener/quality.js).
+"""Quality scores on the screener's stock page and table (docs/projects/screener/quality.js).
 
 Six pillars, each scored 0-10 from named parts. Covers the banding and roll-up
 rules, the cases where a score must be withheld rather than invented (losses,
 the financial sector, thin history), agreement with the moat analyzer's return
-on invested capital, and that every record in the S&P 500 snapshot scores
-cleanly. The JavaScript runs under Node; nothing here touches the network.
+on invested capital, that every record in the S&P 500 snapshot scores cleanly,
+and the screener table's sorting and filtering on the scores. The JavaScript
+runs under Node; nothing here touches the network.
 """
 import json
 import re
@@ -18,6 +19,7 @@ import pytest
 ROOT = Path(__file__).resolve().parents[1]
 QUALITY = ROOT / "docs" / "projects" / "screener" / "quality.js"
 STOCK_PAGE = ROOT / "docs" / "projects" / "screener" / "stock.html"
+SCREENER = ROOT / "docs" / "projects" / "screener" / "index.html"
 SNAPSHOT = ROOT / "docs" / "projects" / "screener" / "data.json"
 
 sys.path.insert(0, str(ROOT / "economic-moat"))
@@ -424,3 +426,140 @@ def test_radar_labels_follow_the_pillar_order():
     on_page = [label.replace("-\\n", "").replace("\\n", " ").lower() for label in re.findall(r"'([^']*)'", match.group(1))]
     labels = _node("console.log(JSON.stringify(Quality.score(input).pillars.map(p => p.label)));", _stock())
     assert on_page == [label.lower() for label in labels]
+
+
+# ── The screener table ───────────────────────────────────────────────────────
+
+def _table_function(html, name):
+    """One top-level function from the screener page's script, as source."""
+    match = re.search(rf"^    function {name}\(.*?^    }}\n", html, re.S | re.M)
+    assert match, f"{name} not found in the screener page"
+    return match.group(0)
+
+
+def _table(body, payload=None):
+    """Run `body` under Node beside the table's own scoring, filter and sort functions.
+
+    The page's state is there to set: `sortCol`, `sortDir` and `filterHigh` (the pressed chips).
+    """
+    html = SCREENER.read_text(encoding="utf-8")
+    functions = "".join(_table_function(html, name) for name in
+                        ("addQualityScores", "scoreOf", "scoresHigh", "sortValue", "compareStocks"))
+    return _node(
+        "var sortCol = 'discount_pct', sortDir = -1, filterHigh = [], highScore = Quality.RULES.rank.high;\n"
+        f"{functions}\n{body}",
+        payload,
+    )
+
+
+def test_screener_table_draws_the_scores_from_the_shared_rules():
+    html = SCREENER.read_text(encoding="utf-8")
+    tag = '<script src="quality.js"></script>'
+    assert tag in html, "the screener no longer loads the scoring rules"
+    assert html.index(tag) < html.index("Quality.score(s)"), "the rules must load before the page uses them"
+    assert "Quality.RULES.rank.high" in html, "the chips' threshold should come from the rules"
+    assert '<span id="qf-threshold"></span>' in html, "the threshold beside the chips is written from the rules, not typed in"
+    assert "Quality.PILLARS.forEach" in html, "the score cells should follow the rules' pillar order"
+
+
+@needs_node
+def test_score_columns_and_chips_follow_the_pillar_order():
+    html = SCREENER.read_text(encoding="utf-8")
+    pillars = _node("console.log(JSON.stringify(Quality.score(input).pillars.map(p => [p.key, p.label])));", _stock())
+    columns = re.findall(r'<th data-col="[^"]*" data-pillar="(\w+)" class="col-q">(.*?)</th>', html)
+    chips = re.findall(r'<button type="button" data-pillar="(\w+)" aria-pressed="false">(.*?)</button>', html)
+    # Two headers are set on two lines: 'Economic <br>Moat'
+    assert [[key, re.sub(r"\s*<br>\s*", " ", label)] for key, label in columns] == pillars
+    assert [list(chip) for chip in chips] == pillars
+
+
+@needs_node
+def test_table_sorts_on_the_figure_behind_each_column():
+    stocks = [
+        _stock(ticker="WIDE", moat="Wide", moat_score=8.0, discount_pct=15.0, valuation_label="Slightly Undervalued"),
+        _stock(ticker="BOTH", moat="Wide-Narrow", moat_score=7.0, discount_pct=40.0, valuation_label="Highly Undervalued"),
+        _stock(ticker="NARR", moat="Narrow", moat_score=6.0, discount_pct=0.0, valuation_label="Fairly Valued"),
+        # Four years of cash flow to clear its net debt: a lower financial strength score than the rest
+        _stock(ticker="DEBT", moat="Narrow", moat_score=5.5, discount_pct=5.0, debt_m=9000.0),
+        # A bank has no financial strength score at all
+        _stock(ticker="BANK", moat="Narrow", moat_score=5.0, discount_pct=20.0, sector="Financial Services", basis="earnings"),
+    ]
+    order = _table(
+        "addQualityScores(input);\n"
+        "const out = {};\n"
+        "for (const [col, dir] of [['moat', -1], ['valuation_label', -1], ['q:strength', -1], ['q:strength', 1], ['ticker', 1]]) {\n"
+        "  sortCol = col; sortDir = dir;\n"
+        "  out[col + ' ' + dir] = input.slice().sort(compareStocks).map(s => s.ticker);\n"
+        "}\n"
+        "console.log(JSON.stringify(out));",
+        stocks,
+    )
+    # A label is ranked by the figure behind it. By the alphabet, Wide-Narrow would outrank Wide
+    # and Slightly Undervalued would outrank Highly Undervalued.
+    assert order["moat -1"] == ["WIDE", "BOTH", "NARR", "DEBT", "BANK"]
+    assert order["valuation_label -1"] == ["BOTH", "BANK", "WIDE", "DEBT", "NARR"]
+    # Three stocks are level on financial strength: the larger discount comes first, whichever
+    # way the column runs. The stock with no score is last both ways.
+    assert order["q:strength -1"] == ["BOTH", "WIDE", "NARR", "DEBT", "BANK"]
+    assert order["q:strength 1"] == ["DEBT", "BOTH", "WIDE", "NARR", "BANK"]
+    assert order["ticker 1"] == ["BANK", "BOTH", "DEBT", "NARR", "WIDE"]
+
+
+@needs_node
+def test_chips_keep_only_stocks_scoring_high_on_every_pressed_pillar(rules):
+    high = rules["rank"]["high"]
+    band = rules["bands"]["discount_pct"]
+    at_high = band["zero"] + (band["full"] - band["zero"]) * high / 10      # the discount that scores exactly High
+    bank = dict(sector="Financial Services", basis="earnings")
+    stocks = [
+        _stock(ticker="BOTH", discount_pct=at_high, moat_score=high),
+        _stock(ticker="CHEAP", discount_pct=at_high, moat_score=high - 0.1),
+        _stock(ticker="MOAT", discount_pct=at_high - 1, moat_score=high),
+        _stock(ticker="FLAG", rating="low_confidence", moat_score=9.0),     # valuation withheld
+        _stock(ticker="BANK", discount_pct=at_high, moat_score=high, **bank),   # no financial strength score
+    ]
+    kept = _table(
+        "addQualityScores(input.stocks);\n"
+        "const out = {};\n"
+        "for (const pressed of input.pressed) {\n"
+        "  filterHigh = pressed;\n"
+        "  out[pressed.join('+')] = input.stocks.filter(scoresHigh).map(s => s.ticker);\n"
+        "}\n"
+        "console.log(JSON.stringify(out));",
+        {"stocks": stocks, "pressed": [[], ["valuation"], ["moat"], ["valuation", "moat"], ["strength"]]},
+    )
+    assert kept[""] == ["BOTH", "CHEAP", "MOAT", "FLAG", "BANK"]            # nothing pressed, nothing removed
+    assert kept["valuation"] == ["BOTH", "CHEAP", "BANK"]                   # at the threshold is High; a point under is not
+    assert kept["moat"] == ["BOTH", "MOAT", "FLAG", "BANK"]
+    assert kept["valuation+moat"] == ["BOTH", "BANK"]                       # every pressed pillar, not any one of them
+    assert kept["strength"] == ["BOTH", "CHEAP", "MOAT", "FLAG"]            # no score is not a pass
+
+
+@needs_node
+def test_chips_on_the_snapshot_agree_with_the_scores():
+    out = _table(
+        "const stocks = require(input).stocks, keys = Quality.PILLARS;\n"
+        "addQualityScores(stocks);\n"
+        "const rows = stocks.map(s => {\n"
+        "  const passes = {};\n"
+        "  for (const key of keys) { filterHigh = [key]; passes[key] = scoresHigh(s); }\n"
+        "  filterHigh = keys; passes.all = scoresHigh(s);\n"
+        "  return {ticker: s.ticker, sector: s.sector, basis: s.basis, rating: s.rating, scores: Quality.score(s).scores, passes};\n"
+        "});\n"
+        "console.log(JSON.stringify({keys, high: highScore, rows}));",
+        str(SNAPSHOT),
+    )
+    keys, high, rows = out["keys"], out["high"], out["rows"]
+    assert len(rows) > 400
+    for row in rows:
+        expected = {key: score is not None and score >= high for key, score in zip(keys, row["scores"])}
+        assert {key: row["passes"][key] for key in keys} == expected, row["ticker"]
+        assert row["passes"]["all"] == all(expected.values()), row["ticker"]
+        if row["basis"] == "earnings" or row["sector"] == "Financial Services":
+            assert not row["passes"]["strength"], row["ticker"]
+        if row["rating"] != "rated":
+            assert not row["passes"]["valuation"], row["ticker"]
+    # Every chip is a real screen: it keeps some of the index and removes some
+    for key in keys:
+        kept = sum(row["passes"][key] for row in rows)
+        assert 0 < kept < len(rows), key

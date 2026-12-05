@@ -206,13 +206,14 @@
       color: var(--text-bright);
     }
 
+    /* A no-break space, so the arrow stays with the last word of a wrapped header */
     .screener-table thead th[data-sort="asc"]::after {
-      content: ' \2191';
+      content: '\00a0\2191';
       color: var(--ink);
     }
 
     .screener-table thead th[data-sort="desc"]::after {
-      content: ' \2193';
+      content: '\00a0\2193';
       color: var(--ink);
     }
 
@@ -288,6 +289,44 @@
       text-align: right;
     }
 
+    /* Quality columns: the six scores take the place of the valuation columns.
+       Each cell is a bar on the 0-10 scale and the score. Every track is the same
+       width, so a score draws the same length under every pillar. */
+    .screener-table.cols-valuation .col-q,
+    .screener-table.cols-quality .col-v { display: none; }
+    /* Equal shares of the table, so the six columns read as one grid. The two
+       longer headers are set on two lines in the markup. */
+    .screener-table thead th.col-q { width: 11%; line-height: 1.25; }
+    .q-cell {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+    .q-track {
+      flex: none;
+      width: 48px;
+      height: 8px;
+      background: var(--border);
+      display: block;
+      position: relative;
+    }
+    .q-track::after {
+      content: "";
+      position: absolute;
+      inset: 0 auto 0 0;
+      width: var(--w);
+      background: var(--tint);
+    }
+    /* No score, no bar: an empty track would read as a score of zero */
+    .q-track.none { visibility: hidden; }
+    .q-num {
+      min-width: 30px;
+      text-align: right;
+      font-weight: 600;
+      color: var(--text-bright);
+    }
+    .q-num.none { font-weight: 400; color: var(--text-dim); }
+
     /* Valuation badges */
     .badge,
     .moat-badge {
@@ -335,9 +374,10 @@
     .rating-note { font-size: 13px; color: var(--text-dim); flex: 1 1 320px; }
     .empty-row td { text-align: center; color: var(--text-dim); padding: 36px 12px; cursor: default; }
 
-    /* ── View and size toggles (same look as the rating tabs) ── */
+    /* ── View and size toggles, and the quality chips (same look as the rating tabs) ── */
     .seg { display: flex; flex: 0 0 auto; }
-    .seg button {
+    .seg button,
+    .qf-chips button {
       height: 44px;
       padding: 0 16px;
       font: 600 13px/1 inherit;
@@ -349,19 +389,70 @@
       cursor: pointer;
       white-space: nowrap;
     }
-    .seg button[aria-pressed="true"] { background: var(--ink); color: var(--inverse-text); }
-    .seg button:focus-visible { outline: 2px solid var(--ink); outline-offset: 2px; position: relative; }
-    .seg.small button { height: 32px; padding: 0 12px; font-size: 12px; }
+    .seg button[aria-pressed="true"],
+    .qf-chips button[aria-pressed="true"] { background: var(--ink); color: var(--inverse-text); }
+    .seg button:focus-visible,
+    .qf-chips button:focus-visible { outline: 2px solid var(--ink); outline-offset: 2px; position: relative; }
+    .seg.small button,
+    .qf-chips button { height: 32px; padding: 0 12px; font-size: 12px; }
+
+    /* ── Quality filter: chips that can be pressed together, so they stand apart ── */
+    .quality-filter {
+      flex: 1 1 100%;
+      min-width: 0;
+      display: flex;
+      align-items: center;
+      gap: 8px 12px;
+      flex-wrap: wrap;
+      font-size: 13px;
+      color: var(--text-dim);
+    }
+    .qf-label { font-weight: 500; white-space: nowrap; }
+    .qf-chips { display: flex; gap: 6px; flex-wrap: wrap; min-width: 0; }
+    .qf-chips button { margin-right: 0; }
+    .qf-clear {
+      padding: 0;
+      border: 0;
+      background: none;
+      cursor: pointer;
+      font-family: inherit;
+      font-size: 13px;
+      font-weight: 500;
+      color: var(--ink);
+      text-decoration: underline;
+      text-decoration-thickness: 1.5px;
+      text-underline-offset: 3px;
+    }
+    .qf-clear:hover { text-decoration-thickness: 2.5px; }
+    .qf-note { flex: 1 1 260px; font-size: 12px; }
+
+    /* ── Columns switch, at the end of the rating bar ── */
+    .col-toggle {
+      display: flex;
+      align-items: center;
+      gap: 6px 8px;
+      flex-wrap: wrap;
+      margin-left: auto;
+      font-size: 12px;
+      color: var(--text-dim);
+    }
+    .sort-note { margin-right: 8px; white-space: nowrap; }
+    .sort-note:empty { display: none; }
 
     /* ── Sector strip: one block per sector, coloured by median discount ── */
     .strip-caption,
+    .table-caption,
     .sector-row {
       max-width: calc(1440px - 2 * var(--margin));
       width: calc(100% - 2 * var(--margin));
       margin-left: auto;
       margin-right: auto;
     }
-    .strip-caption { margin-bottom: 6px; font-size: 12px; color: var(--text-dim); }
+    .strip-caption,
+    .table-caption { margin-bottom: 6px; font-size: 12px; color: var(--text-dim); }
+    /* The tooltip hint is for pointers that can hover */
+    .if-hover { display: none; }
+    @media (hover: hover) { .if-hover { display: inline; } }
     .sector-row { display: flex; gap: 2px; margin-bottom: 14px; }
     .sector-strip {
       flex: 1 1 auto;
@@ -555,6 +646,8 @@
        window narrows, before the table outgrows its container. */
     @media (max-width: 1480px) { .col-sector { display: none; } }
     @media (max-width: 1230px) { .col-method { display: none; } }
+    /* Six bars no longer fit: the scores stand alone */
+    @media (max-width: 1100px) { .q-track { display: none; } }
 
     /* Mobile: hide sector, method, and moat columns */
     @media (max-width: 640px) {
@@ -579,6 +672,12 @@
       .controls input[type="text"] { flex: 1 1 100%; min-width: 0; }
       .controls select { flex: 1 1 0; min-width: 0; }
       #row-count { margin-left: 0; flex-basis: 100%; }
+      /* The chips scroll sideways on one line, as the sector strip does */
+      .qf-label { flex-basis: 100%; }
+      .qf-chips { flex: 1 1 100%; flex-wrap: nowrap; overflow-x: auto; -webkit-overflow-scrolling: touch; }
+      .qf-chips button { flex: none; height: 40px; }
+      .qf-chips button:focus-visible { outline-offset: -4px; }
+      .col-toggle { margin-left: 0; }
 
       .table-scroll { margin-bottom: 24px; }
       .screener-table { font-size: 13px; }
@@ -619,6 +718,19 @@
     <div class="seg" id="view-toggle" style="display:none;">
       <button type="button" data-view="table">&larr; Back to table</button>
     </div>
+    <div class="quality-filter" id="quality-filter" style="display:none;" role="group" aria-labelledby="qf-label">
+      <span class="qf-label" id="qf-label">Scores <span id="qf-threshold"></span> or more on</span>
+      <div class="qf-chips" id="qf-chips">
+        <button type="button" data-pillar="predictability" aria-pressed="false">Predictability</button>
+        <button type="button" data-pillar="profitability" aria-pressed="false">Profitability</button>
+        <button type="button" data-pillar="growth" aria-pressed="false">Growth</button>
+        <button type="button" data-pillar="moat" aria-pressed="false">Economic Moat</button>
+        <button type="button" data-pillar="strength" aria-pressed="false">Financial Strength</button>
+        <button type="button" data-pillar="valuation" aria-pressed="false">Valuation</button>
+      </div>
+      <button type="button" class="qf-clear" id="qf-clear" hidden>Clear</button>
+      <span class="qf-note" id="qf-note" aria-live="polite"></span>
+    </div>
   </div>
 
   <p class="strip-caption" id="strip-caption" style="display:none;">Median discount to intrinsic value by sector, rated stocks only. Click a sector to filter.</p>
@@ -634,7 +746,17 @@
       <button type="button" data-rating="not_rated" aria-pressed="false">Not rated</button>
     </div>
     <span class="rating-note" id="rating-note"></span>
+    <div class="col-toggle" id="col-toggle" style="display:none;">
+      <span class="sort-note" id="sort-note"></span>
+      <span id="col-toggle-label">Columns</span>
+      <div class="seg small" role="group" aria-labelledby="col-toggle-label">
+        <button type="button" data-cols="valuation" aria-pressed="true">Valuation</button>
+        <button type="button" data-cols="quality" aria-pressed="false">Quality scores</button>
+      </div>
+    </div>
   </div>
+
+  <p class="table-caption" id="quality-caption" style="display:none;">Six quality scores, each from 0 to 10. <span class="if-hover">Point at a score to see the figures behind it. </span>Open a stock for the full breakdown and the scoring rules.</p>
 
   <div class="map-bar" id="map-bar" style="display:none;">
     <div class="map-legend" aria-label="Colour key">
@@ -664,18 +786,27 @@
   </div>
 
   <div class="table-scroll" id="table-wrap" style="display:none;">
-    <table class="screener-table">
+    <table class="screener-table cols-valuation">
       <thead>
         <tr>
           <th data-col="ticker">Ticker</th>
           <th data-col="company_name">Company</th>
           <th data-col="sector" class="col-sector">Sector</th>
-          <th data-col="current_price">Price</th>
-          <th data-col="intrinsic_value">Intrinsic Value</th>
-          <th data-col="discount_pct">Discount %</th>
-          <th data-col="method" class="col-method">Basis</th>
-          <th data-col="valuation_label">Valuation</th>
-          <th data-col="moat" class="col-moat">Moat</th>
+          <th data-col="current_price" class="col-v">Price</th>
+          <th data-col="intrinsic_value" class="col-v">Intrinsic Value</th>
+          <th data-col="discount_pct" class="col-v">Discount %</th>
+          <th data-col="method" class="col-v col-method">Basis</th>
+          <th data-col="valuation_label" class="col-v">Valuation</th>
+          <th data-col="moat" class="col-v col-moat">Moat</th>
+          <!-- Quality columns, in the order of Quality.PILLARS. The moat and valuation
+               scores sort on the same key as the Moat and Discount % columns: the same
+               order, so the arrow follows it from one set of columns to the other. -->
+          <th data-col="q:predictability" data-pillar="predictability" class="col-q">Predictability</th>
+          <th data-col="q:profitability" data-pillar="profitability" class="col-q">Profitability</th>
+          <th data-col="q:growth" data-pillar="growth" class="col-q">Growth</th>
+          <th data-col="moat" data-pillar="moat" class="col-q">Economic <br>Moat</th>
+          <th data-col="q:strength" data-pillar="strength" class="col-q">Financial <br>Strength</th>
+          <th data-col="discount_pct" data-pillar="valuation" class="col-q">Valuation</th>
         </tr>
       </thead>
       <tbody id="table-body"></tbody>
@@ -687,6 +818,8 @@
     <div id="map-tip" role="status"></div>
   </div>
 
+  <!-- The quality score rules, shared with the stock page (global `Quality`) -->
+  <script src="quality.js"></script>
   <script>
     // ---------------------------------------------------------------------------
     // State
@@ -698,9 +831,15 @@
     var filterSector = '';
     var filterMoat = '';
     var filterRating = 'rated';   // 'rated' | 'low_confidence' | 'not_rated'
+    var filterHigh = [];          // pillar keys the visitor wants at a High score
+    var tableCols = 'valuation';  // 'valuation' | 'quality': which columns the table shows
     var pendingMapView = false;   // set by ?view=map, applied once data has loaded
     var modelRules = {};          // published in data.json from shared/dcf_rules.py
     var debounceTimer;
+
+    // Without quality.js the page is still the valuation table; the score controls stay hidden.
+    var hasQuality = typeof Quality !== 'undefined';
+    var highScore = hasQuality ? Quality.RULES.rank.high : null;   // the score that reads High
 
     // Older snapshots have no rating field: treat a valued stock as rated.
     function ratingOf(s) {
@@ -765,28 +904,140 @@
     }
 
     // ---------------------------------------------------------------------------
+    // Quality scores: six pillars per stock, from the rules in quality.js. Scored
+    // once in the browser from the records already loaded, so data.json carries
+    // no scores and the rules live in one file.
+    // ---------------------------------------------------------------------------
+    function addQualityScores(stocks) {
+      stocks.forEach(function (s) {
+        s.quality = {};
+        Quality.score(s).pillars.forEach(function (p) { s.quality[p.key] = p; });
+      });
+    }
+
+    function scoreOf(s, key) {
+      var p = s.quality && s.quality[key];
+      return p && p.score != null ? p.score : null;
+    }
+
+    // The chips: a stock must score High on every pressed pillar. A pillar with
+    // no score cannot pass, because nothing was measured.
+    function scoresHigh(s) {
+      return filterHigh.every(function (key) {
+        var v = scoreOf(s, key);
+        return v != null && v >= highScore;
+      });
+    }
+
+    // What a score rests on, for the cell's tooltip.
+    function scoreTitle(p) {
+      var lines = [p.score == null
+        ? p.label + ': no score'
+        : p.label + ' ' + p.score.toFixed(1) + (p.rank ? ' (' + p.rank + ')' : '')];
+      p.parts.forEach(function (q) {
+        lines.push(q.label + ': ' + q.text + (q.score == null ? '' : ' (' + q.score.toFixed(1) + ')'));
+      });
+      if (p.note) lines.push(p.note);
+      return lines.join('\n');
+    }
+
+    // One cell per pillar, in the order of Quality.PILLARS: a bar on the 0-10
+    // scale, then the score.
+    function appendScoreCells(tr, stock) {
+      Quality.PILLARS.forEach(function (key) {
+        var p = stock.quality[key];
+        var none = p.score == null;
+        var td = document.createElement('td');
+        td.className = 'col-q';
+        td.title = scoreTitle(p);
+        if (none) td.setAttribute('aria-label', p.label + ': no score');
+        var cell = document.createElement('div');
+        cell.className = 'q-cell';
+        var track = document.createElement('span');
+        track.className = 'q-track' + (none ? ' none' : '');
+        track.setAttribute('aria-hidden', 'true');
+        if (!none) track.style.setProperty('--w', (p.score * 10) + '%');
+        var num = document.createElement('span');
+        num.className = 'q-num' + (none ? ' none' : '');
+        num.textContent = none ? '—' : p.score.toFixed(1);
+        cell.appendChild(track);
+        cell.appendChild(num);
+        td.appendChild(cell);
+        tr.appendChild(td);
+      });
+    }
+
+    // ---------------------------------------------------------------------------
     // Filter + sort
     // ---------------------------------------------------------------------------
+    function matchesBasics(s, ignoreRating) {
+      var q = filterText.toLowerCase();
+      var matchText = !q ||
+        s.ticker.toLowerCase().indexOf(q) !== -1 ||
+        s.company_name.toLowerCase().indexOf(q) !== -1;
+      var matchSector = !filterSector || s.sector === filterSector;
+      var matchMoat   = !filterMoat   || s.moat   === filterMoat;
+      // A text search looks across every tab, so a ticker is never "missing".
+      var matchRating = ignoreRating || !!q || ratingOf(s) === filterRating;
+      return matchText && matchSector && matchMoat && matchRating;
+    }
+
+    // What a column sorts on. A label is ranked by the figure behind it, not by
+    // the alphabet: moat labels by the moat score, valuation labels by the discount.
+    function sortValue(s, col) {
+      if (col.indexOf('q:') === 0) return scoreOf(s, col.slice(2));
+      if (col === 'moat') return s.moat_score;
+      if (col === 'valuation_label') return s.discount_pct;
+      return s[col];
+    }
+
+    function compareStocks(a, b) {
+      var av = sortValue(a, sortCol);
+      var bv = sortValue(b, sortCol);
+      if (av == null || bv == null) {
+        // Nothing to rank goes last, whichever way the column runs
+        if (av != null) return -1;
+        if (bv != null) return 1;
+      } else if (av !== bv) {
+        if (typeof av === 'string') return sortDir * av.localeCompare(bv);
+        return sortDir * (av < bv ? -1 : 1);
+      }
+      // Level on the sorted column: the larger discount first, then the ticker
+      var ad = a.discount_pct;
+      var bd = b.discount_pct;
+      if (ad != null && bd != null && ad !== bd) return bd - ad;
+      if ((ad == null) !== (bd == null)) return ad == null ? 1 : -1;
+      return a.ticker.localeCompare(b.ticker);
+    }
+
     function getFiltered(ignoreRating) {
       return allStocks.filter(function (s) {
-        var q = filterText.toLowerCase();
-        var matchText = !q ||
-          s.ticker.toLowerCase().indexOf(q) !== -1 ||
-          s.company_name.toLowerCase().indexOf(q) !== -1;
-        var matchSector = !filterSector || s.sector === filterSector;
-        var matchMoat   = !filterMoat   || s.moat   === filterMoat;
-        // A text search looks across every tab, so a ticker is never "missing".
-        var matchRating = ignoreRating || !!q || ratingOf(s) === filterRating;
-        return matchText && matchSector && matchMoat && matchRating;
-      }).sort(function (a, b) {
-        var av = a[sortCol];
-        var bv = b[sortCol];
-        if (av === null && bv === null) return 0;
-        if (av === null) return 1;
-        if (bv === null) return -1;
-        if (typeof av === 'string') return sortDir * av.localeCompare(bv);
-        return sortDir * (av < bv ? -1 : av > bv ? 1 : 0);
+        return matchesBasics(s, ignoreRating) && scoresHigh(s);
+      }).sort(compareStocks);
+    }
+
+    // The chips' pressed state, and how many stocks drop out for want of a score:
+    // a bank has no financial strength score, so pressing that chip removes every
+    // bank, which is not the same as the banks scoring low.
+    function renderQualityBar() {
+      if (!hasQuality) return;
+      var pool = !filterHigh.length ? [] : allStocks.filter(function (s) {
+        return matchesBasics(s, viewMode === 'map');
       });
+      var lacking = [];   // pressed pillars that some of these stocks have no score on
+      document.querySelectorAll('#qf-chips button').forEach(function (btn) {
+        var key = btn.getAttribute('data-pillar');
+        var pressed = filterHigh.indexOf(key) !== -1;
+        btn.setAttribute('aria-pressed', pressed ? 'true' : 'false');
+        if (pressed && pool.some(function (s) { return scoreOf(s, key) == null; })) lacking.push(btn.textContent);
+      });
+      document.getElementById('qf-clear').hidden = !filterHigh.length;
+      var unscored = pool.filter(function (s) {
+        return filterHigh.some(function (key) { return scoreOf(s, key) == null; });
+      }).length;
+      document.getElementById('qf-note').textContent = !unscored ? ''
+        : unscored + (unscored === 1 ? ' stock has no ' : ' stocks have no ') + lacking.join(' or ') +
+          ' score and ' + (unscored === 1 ? 'is' : 'are') + ' left out.';
     }
 
     // ---------------------------------------------------------------------------
@@ -824,6 +1075,13 @@
         tdSector.className = 'col-sector td-dim';
         tdSector.textContent = stock.sector || '—';
         tr.appendChild(tdSector);
+
+        // Quality columns: the six scores take the place of the valuation columns
+        if (tableCols === 'quality') {
+          appendScoreCells(tr, stock);
+          tbody.appendChild(tr);
+          return;
+        }
 
         // Current Price
         var tdPrice = document.createElement('td');
@@ -937,6 +1195,7 @@
         ? 'Searching all stocks, whatever their rating.'
         : RATING_NOTES[filterRating];
 
+      renderQualityBar();
       renderStrip();
       if (viewMode === 'map') renderMap();
     }
@@ -1216,8 +1475,24 @@
       document.getElementById('view-toggle').style.display = isMap ? '' : 'none';
       document.getElementById('table-wrap').style.display = isMap ? 'none' : '';
       document.getElementById('rating-bar').style.display = isMap ? 'none' : '';
+      document.getElementById('quality-caption').style.display = !isMap && tableCols === 'quality' ? '' : 'none';
       document.getElementById('map-bar').style.display = isMap ? '' : 'none';
       document.getElementById('map-wrap').style.display = isMap ? '' : 'none';
+      renderTable();
+    }
+
+    // Which columns the table shows: the valuation ones or the six quality scores.
+    // The rows and their order stay as they are.
+    function setColumns(cols) {
+      tableCols = cols;
+      var table = document.querySelector('.screener-table');
+      table.classList.toggle('cols-quality', cols === 'quality');
+      table.classList.toggle('cols-valuation', cols !== 'quality');
+      document.querySelectorAll('#col-toggle button').forEach(function (btn) {
+        btn.setAttribute('aria-pressed', btn.getAttribute('data-cols') === cols ? 'true' : 'false');
+      });
+      document.getElementById('quality-caption').style.display = cols === 'quality' && viewMode === 'table' ? '' : 'none';
+      updateSortIndicators();
       renderTable();
     }
 
@@ -1226,12 +1501,20 @@
     // ---------------------------------------------------------------------------
     function updateSortIndicators() {
       var headers = document.querySelectorAll('.screener-table thead th[data-col]');
+      var hidden = tableCols === 'quality' ? 'col-v' : 'col-q';
+      var label = '';
+      var onScreen = false;
       headers.forEach(function (th) {
         th.removeAttribute('data-sort');
         if (th.getAttribute('data-col') === sortCol) {
           th.setAttribute('data-sort', sortDir === 1 ? 'asc' : 'desc');
+          label = label || th.textContent;
+          if (!th.classList.contains(hidden)) onScreen = true;
         }
       });
+      // The order outlives a change of columns: say what it is when its column is out of view
+      document.getElementById('sort-note').textContent = onScreen ? ''
+        : 'Sorted by ' + label + (sortDir === 1 ? ' ↑' : ' ↓');
     }
 
     // ---------------------------------------------------------------------------
@@ -1314,6 +1597,12 @@
         .then(function (data) {
           allStocks = data.stocks || [];
           modelRules = data.model || {};
+          if (hasQuality) {
+            addQualityScores(allStocks);
+            document.getElementById('qf-threshold').textContent = highScore;
+            document.getElementById('quality-filter').style.display = '';
+            document.getElementById('col-toggle').style.display = '';
+          }
           document.getElementById('rating-bar').style.display = '';
           document.getElementById('sector-row').style.display = '';
           document.getElementById('strip-caption').style.display = '';
@@ -1381,6 +1670,25 @@
       moatSelect.addEventListener('change', function () {
         filterMoat = this.value;
         renderTable();
+      });
+
+      // --- Quality chips: press any number; each one narrows the list ---
+      document.querySelectorAll('#qf-chips button').forEach(function (btn) {
+        btn.addEventListener('click', function () {
+          var key = btn.getAttribute('data-pillar');
+          var at = filterHigh.indexOf(key);
+          if (at === -1) filterHigh.push(key); else filterHigh.splice(at, 1);
+          renderTable();
+        });
+      });
+      document.getElementById('qf-clear').addEventListener('click', function () {
+        filterHigh = [];
+        renderTable();
+      });
+
+      // --- Columns: valuation or quality scores ---
+      document.querySelectorAll('#col-toggle button').forEach(function (btn) {
+        btn.addEventListener('click', function () { setColumns(btn.getAttribute('data-cols')); });
       });
 
       // --- Column header sort ---
