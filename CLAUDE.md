@@ -21,7 +21,7 @@ Evaluates a company's competitive durability across 5 dimensions (Brand Loyalty,
 → See `docs/projects/moat/CLAUDE.md` for full detail.
 
 ### 3. S&P 500 DCF Screener (`docs/projects/screener/`)
-Runs the same DCF model as the calculator across all ~500 S&P 500 companies via a batch pipeline, and presents results as a filterable, sortable table. Clicking a row opens a per-stock overview with a spider chart, financial snapshot, and embedded price chart. Demonstrates: batch pipeline design, static-site data architecture, data visualisation.
+Runs the same DCF model as the calculator across all ~500 S&P 500 companies via a batch pipeline, and presents results as a filterable, sortable table. The table can swap its valuation columns for six quality scores and filter on them. Clicking a row opens a per-stock overview with a spider chart, financial snapshot, and embedded price chart. Demonstrates: batch pipeline design, static-site data architecture, data visualisation.
 → See `docs/projects/screener/CLAUDE.md` for full detail.
 
 ### 4. Options Skew Map (external repo: `jxgoh004/skew-map`)

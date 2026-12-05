@@ -49,6 +49,16 @@ Six scores from 0 to 10. The rules live in `quality.js` (`Quality.score(stock)`)
 
 Limits: Yahoo provides four fiscal years, so "predictable" means over those years, not a business cycle, and one unusual year (a tax deposit, a legal charge) moves a score. One scale serves every sector, so utilities and property companies, which borrow heavily by design, score low on Financial Strength. Berkshire Hathaway scores 0 on predictability because the revenue and net income Yahoo reports for it include investment gains and losses.
 
+## Quality scores in the table (index.html)
+
+The screener table loads the same `quality.js` and scores every record once in the browser when the snapshot arrives (a few milliseconds for the whole index), so `data.json` still carries no scores and the rules stay in one file.
+
+- **Columns switch** — "Valuation" (price, intrinsic value, discount, basis, valuation label, moat label) or "Quality scores" (the six pillars, each a bar on the 0–10 scale beside the score). Every track is the same width, so a score draws the same length under every pillar. A cell's tooltip lists the parts the score rests on, as the stock page does. Switching columns keeps the rows and their order; when the sorted column is out of view, a note beside the switch names it
+- **Sorting** — a score column sorts like any other. A stock with no score on the sorted pillar goes last in both directions, and stocks level on the sorted column are ordered by discount, largest first, then ticker. The moat and valuation score columns sort on the same keys as the Moat and Discount % columns (the same order), so the arrow carries across the switch. Labels are ranked by the figure behind them, moat labels by moat score and valuation labels by discount, not by the alphabet
+- **Chips** — "Scores 7 or more on", one chip per pillar. Any number can be pressed and a stock must pass every pressed one. The threshold is `Quality.RULES.rank.high`, the line that reads High on the stock page, applied to all six scores alike. For Valuation that is a price at least 20% below intrinsic value, stricter than the "Slightly Undervalued" label, which starts at 10%. The chips filter the heat map as well as the table
+- **No score is not a pass** — a pressed pillar with no score removes the stock: every bank when Financial Strength is pressed, every flagged or unrated stock when Valuation is. A line beside the chips counts the stocks that dropped out for that reason, so an absence is not read as a low score
+- Without `quality.js` the page is still the valuation table: the switch and the chips stay hidden
+
 ## Key files
 
 ```
@@ -56,18 +66,19 @@ scripts/fetch_sp500.py              # Batch DCF runner — regenerates data.json
 docs/projects/screener/
   index.html                        # Screener table UI
   stock.html                        # Per-stock overview page
-  quality.js                        # Quality score rules for the stock page (no page code)
+  quality.js                        # Quality score rules for the stock page and the table (no page code)
   data.json                         # Static snapshot of ~500 S&P 500 DCF results
-tests/test_quality_scores.py        # Quality score rules, run under Node
+tests/test_quality_scores.py        # Quality score rules, and the table's sorting and chips, run under Node
 ```
 
 ## UI layout (index.html)
 
 - **Search + filters** — text search by ticker/company, sector dropdown, sort by discount % or other metrics
-- **Rating tabs** — Rated (default), Low confidence, Not rated. Flagged and unrated rows show the reason in place of a valuation label. A text search looks across all three tabs
+- **Quality chips** — a second row of filters, "Scores 7 or more on" with one chip per quality pillar — see "Quality scores in the table" above
+- **Rating tabs** — Rated (default), Low confidence, Not rated. Flagged and unrated rows show the reason in place of a valuation label. A text search looks across all three tabs. The Columns switch (Valuation or Quality scores) sits at the end of this row
 - **Sector strip** — a row of blocks above the table, one per sector, ranked by the median discount of its rated stocks and coloured on the heat map's scale (no figure when fewer than five are rated). Clicking a block filters the table to that sector. An "Open the heat map" button ends the row; on phones the strip scrolls sideways and the button sits on its own line
 - **Heat map view** — opened from the sector strip ("Back to table" returns); it swaps the table for a treemap of every stock, grouped by sector and coloured by discount to intrinsic value (seven steps from deep red to deep green; hatched = low confidence, blank = not rated). Each sector header shows the median discount of its rated stocks (hidden when fewer than five are rated) and zooms to that sector when clicked. Cells can be sized by market cap or equally, link to the stock page, and show a tooltip on hover or focus. `index.html?view=map` opens straight on the map. The treemap layout (`squarify`) is hand-written — no charting library
-- **Results table** — each row shows ticker, company, sector, current price, intrinsic value, discount %, valuation label (Undervalued / Fair / Overvalued / Highly Overvalued), and key ratios
+- **Results table** — each row shows ticker, company, sector, current price, intrinsic value, discount %, valuation label (Undervalued / Fair / Overvalued / Highly Overvalued), and key ratios; with the columns switched, the six quality scores take the place of the valuation columns
 - Clicking a row navigates to `stock.html?ticker=<SYMBOL>`
 
 ## Design notes
