@@ -833,7 +833,6 @@
     var filterRating = 'rated';   // 'rated' | 'low_confidence' | 'not_rated'
     var filterHigh = [];          // pillar keys the visitor wants at a High score
     var tableCols = 'valuation';  // 'valuation' | 'quality': which columns the table shows
-    var pendingMapView = false;   // set by ?view=map, applied once data has loaded
     var modelRules = {};          // published in data.json from shared/dcf_rules.py
     var debounceTimer;
 
@@ -1198,6 +1197,7 @@
       renderQualityBar();
       renderStrip();
       if (viewMode === 'map') renderMap();
+      saveScreen();   // every change to the screen ends in this redraw: the address follows it
     }
 
 
@@ -1322,6 +1322,9 @@
       var host = document.getElementById('heatmap');
       host.textContent = '';
       hideTip();
+      document.querySelectorAll('#size-toggle button').forEach(function (btn) {
+        btn.setAttribute('aria-pressed', btn.getAttribute('data-size') === sizeMode ? 'true' : 'false');
+      });
       var stocks = getFiltered(true);
       var W = host.clientWidth, H = host.clientHeight;
 
@@ -1518,6 +1521,104 @@
     }
 
     // ---------------------------------------------------------------------------
+    // The screen in the address bar. Every filter, the columns, the sort order
+    // and the view are written to the query string as the visitor changes them
+    // and read back when the page loads, so opening a stock and coming back, or
+    // passing the link on, lands on the same list. The screen a first-time
+    // visitor sees is the bare address, with no parameters at all.
+    // ---------------------------------------------------------------------------
+
+    // The screen as the address spells it: one short name for each piece of state.
+    function screenParams() {
+      return {
+        q: filterText,
+        sector: filterSector,
+        moat: filterMoat,
+        rating: filterRating,
+        high: filterHigh.slice().sort().join(','),   // one address for one screen, whatever order the chips were pressed in
+        cols: tableCols,
+        sort: sortCol,
+        dir: sortDir === 1 ? 'asc' : 'desc',
+        view: viewMode,
+        size: sizeMode
+      };
+    }
+
+    // The screen the page starts on, taken before the address is read or anything is clicked
+    var defaultScreen = screenParams();
+
+    // The query string for the screen as it stands: only what differs from the
+    // starting screen, so that one is the bare address.
+    function screenQuery() {
+      var screen = screenParams();
+      var params = new URLSearchParams();
+      Object.keys(screen).forEach(function (name) {
+        if (screen[name] !== defaultScreen[name]) params.set(name, screen[name]);
+      });
+      // A colon and a comma are safe in a query: 'sort=q:growth' and 'high=moat,valuation' stay readable
+      var query = params.toString().replace(/%3A/g, ':').replace(/%2C/g, ',');
+      return query ? '?' + query : '';
+    }
+
+    // Set the state from a query string. `known` lists what each control can be
+    // set to; a value outside it is passed over and that part of the screen keeps
+    // its starting value, so a mistyped or out-of-date link still opens the
+    // screener. The sector is taken as written: the data names the sectors, and
+    // populateSectors() checks it when the data arrives.
+    function readScreen(search, known) {
+      var asked = new URLSearchParams(search);
+      function pick(name) {
+        var value = asked.get(name);
+        return known[name].indexOf(value) !== -1 ? value : defaultScreen[name];
+      }
+      var pressed = (asked.get('high') || '').split(',');
+      filterText = asked.get('q') || '';
+      filterSector = asked.get('sector') || '';
+      filterMoat = pick('moat');
+      filterRating = pick('rating');
+      filterHigh = known.high.filter(function (key) { return pressed.indexOf(key) !== -1; });
+      tableCols = pick('cols');
+      sortCol = pick('sort');
+      sortDir = pick('dir') === 'asc' ? 1 : -1;
+      viewMode = pick('view');
+      sizeMode = pick('size');
+    }
+
+    // What each control can be set to, read off the controls themselves: the
+    // address can ask for what a click could, and nothing else.
+    function knownValues() {
+      function all(selector, attribute) {
+        return Array.prototype.map.call(document.querySelectorAll(selector), function (el) {
+          return attribute ? el.getAttribute(attribute) : el.value;
+        });
+      }
+      return {
+        moat:   all('#moat-filter option'),
+        rating: all('.rating-tabs button', 'data-rating'),
+        // Without quality.js there are no scores to filter on, show or sort by
+        high:   hasQuality ? all('#qf-chips button', 'data-pillar') : [],
+        cols:   hasQuality ? all('#col-toggle button', 'data-cols') : [],
+        sort:   all('.screener-table thead th' + (hasQuality ? '' : ':not(.col-q)'), 'data-col'),
+        dir:    ['asc', 'desc'],
+        view:   ['table', 'map'],
+        size:   all('#size-toggle button', 'data-size')
+      };
+    }
+
+    // Keep the address in step with the screen. The entry is replaced, not added
+    // to, so the browser's Back button still leaves the screener in one step. A
+    // stock page opened from here links back to this address.
+    function saveScreen() {
+      var query = screenQuery();
+      if (query === window.location.search) return;
+      try {
+        history.replaceState(history.state, '', window.location.pathname + query + window.location.hash);
+      } catch (e) {
+        // The address is a convenience: the screen itself does not depend on it
+      }
+    }
+
+    // ---------------------------------------------------------------------------
     // Stock overview navigation
     // ---------------------------------------------------------------------------
     function navigateToCalculator(ticker) {
@@ -1539,6 +1640,11 @@
         option.textContent = sector;
         select.appendChild(option);
       });
+
+      // The address may have asked for a sector this index does not have (a typo,
+      // or a link from before the index changed): it is passed over
+      if (sectors.indexOf(filterSector) === -1) filterSector = '';
+      select.value = filterSector;
     }
 
     // ---------------------------------------------------------------------------
@@ -1586,6 +1692,13 @@
     // ---------------------------------------------------------------------------
     document.addEventListener('DOMContentLoaded', function () {
 
+      // --- The screen the address asks for: back from a stock page, or a link passed on ---
+      // Read before anything can be clicked, so nothing the visitor does is undone.
+      // The tabs, chips, columns, sort and view are marked once the data is in.
+      readScreen(window.location.search, knownValues());
+      document.getElementById('search').value = filterText;
+      document.getElementById('moat-filter').value = filterMoat;
+
       // --- Fetch data ---
       fetch('data.json')
         .then(function (response) {
@@ -1608,10 +1721,9 @@
           document.getElementById('strip-caption').style.display = '';
           displayUpdatedAt(data.updated_at);
           populateSectors();
-          updateSortIndicators();
           showTable();
-          renderTable();
-          if (pendingMapView) setView('map');
+          setColumns(tableCols);   // marks the columns and the sorted header, then draws the table
+          if (viewMode === 'map') setView('map');
         })
         .catch(function () {
           showError();
@@ -1633,10 +1745,8 @@
       document.querySelectorAll('#size-toggle button').forEach(function (btn) {
         btn.addEventListener('click', function () {
           sizeMode = btn.getAttribute('data-size');
-          document.querySelectorAll('#size-toggle button').forEach(function (b) {
-            b.setAttribute('aria-pressed', b === btn ? 'true' : 'false');
-          });
-          renderMap();
+          renderMap();   // marks the pressed size as it draws
+          saveScreen();
         });
       });
       // Re-lay the map when the page width changes
@@ -1646,8 +1756,6 @@
         clearTimeout(mapResizeTimer);
         mapResizeTimer = setTimeout(renderMap, 120);
       });
-      // A link such as index.html?view=map opens straight on the heat map
-      if (/[?&]view=map\b/.test(window.location.search)) pendingMapView = true;
 
       // --- Rating tabs ---
       document.querySelectorAll('.rating-tabs button').forEach(function (btn) {

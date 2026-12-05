@@ -59,6 +59,35 @@ The screener table loads the same `quality.js` and scores every record once in t
 - **No score is not a pass** — a pressed pillar with no score removes the stock: every bank when Financial Strength is pressed, every flagged or unrated stock when Valuation is. A line beside the chips counts the stocks that dropped out for that reason, so an absence is not read as a low score
 - Without `quality.js` the page is still the valuation table: the switch and the chips stay hidden
 
+## The screen in the address bar (index.html)
+
+The screener is used in a loop: narrow the list, open a stock, come back, open the next one. So the visitor's screen is held in the page's query string, written as they change it and read when the page loads. Opening a stock and coming back, or passing the link on, lands on the same list in the same order.
+
+| Parameter | Holds | Left out when |
+|---|---|---|
+| `q` | Search text | empty |
+| `sector` | Sector | all sectors |
+| `moat` | Moat label | all moats |
+| `rating` | Rating tab: `rated`, `low_confidence` or `not_rated` | Rated |
+| `high` | Pressed chips: pillar keys joined by commas | none pressed |
+| `cols` | `quality` for the score columns | the valuation columns |
+| `sort` | Sorted column, by its `data-col` (`q:growth` for a score) | Discount % |
+| `dir` | `asc` | descending |
+| `view` | `map` for the heat map | the table |
+| `size` | `equal` for the heat map's cells | sized by market cap |
+
+`index.html?high=moat,valuation&cols=quality&sort=q:growth` is the stocks scoring 7 or more on moat and valuation, shown as quality scores, highest growth score first.
+
+- **The starting screen is the bare address** — a parameter appears only where the screen differs from the one a first-time visitor sees. That screen is not written down twice: `defaultScreen` is taken from the state's own starting values. A part left out of a link means its starting value, so changing a starting value changes where old links lead (a test pins them)
+- **Written in place** — `saveScreen()` runs at the end of `renderTable()`, the redraw every change to the screen ends in (the heat map's size switch redraws only the map, so it calls it itself). It uses `history.replaceState`, so changing a filter adds no step to the browser's history and Back still leaves the screener in one step. The chips are written in a fixed order, so one screen has one address
+- **Values the page does not recognise are passed over, not an error** — `knownValues()` reads what each control can be set to off the control itself (the tabs, chips, switches, column headers and moat options), so the address can ask for what a click could and nothing else. Anything else keeps its starting value and is dropped from the address on the next redraw. The sectors are named by the data, so the sector is checked when the data arrives (`populateSectors()`): a sector that has left the index opens all sectors
+- **Read before anything can be clicked** — the address is read when the page loads, not when the data arrives, so text typed into the search box while the data is on its way is not overwritten
+- **Back from a stock** — `stock.html` sets its "← Screener" link from `document.referrer`: when the visitor came from the screener, that is the screener's address with the screen in it. It works the same inside the portfolio hub's iframe, and it leaves stock links clean (`stock.html?ticker=AAPL` and nothing else). Opened any other way (a link passed on, the pattern scanner), the link is the plain screener. The browser's own Back button returns to the same screen too, because the screen is in the address it goes back to
+- **Inside the hub** — the screen is in the iframe's address, so the hub's own URL stays `#screener`. A link that should open on a particular screen has to point at `projects/screener/index.html?…` directly
+- **Adding a piece of state** — a name in `screenParams()`, a line in `readScreen()`, what it can be set to in `knownValues()`, and its name in the `STATE` list of `tests/test_screener_url_state.py`
+
+Limits: the scroll position is not kept, so a long list comes back at its top. Leaving for the hub's home page and reopening the screener starts a fresh screen. A browser set to withhold the referrer gets the plain screener from the "← Screener" link (its own Back button still returns to the screen). The moat page's own "← Screener" link is still the plain screener.
+
 ## Key files
 
 ```
@@ -69,6 +98,7 @@ docs/projects/screener/
   quality.js                        # Quality score rules for the stock page and the table (no page code)
   data.json                         # Static snapshot of ~500 S&P 500 DCF results
 tests/test_quality_scores.py        # Quality score rules, and the table's sorting and chips, run under Node
+tests/test_screener_url_state.py    # The screen in the address bar: written, read back, and the stock page's way back
 ```
 
 ## UI layout (index.html)
@@ -77,9 +107,9 @@ tests/test_quality_scores.py        # Quality score rules, and the table's sorti
 - **Quality chips** — a second row of filters, "Scores 7 or more on" with one chip per quality pillar — see "Quality scores in the table" above
 - **Rating tabs** — Rated (default), Low confidence, Not rated. Flagged and unrated rows show the reason in place of a valuation label. A text search looks across all three tabs. The Columns switch (Valuation or Quality scores) sits at the end of this row
 - **Sector strip** — a row of blocks above the table, one per sector, ranked by the median discount of its rated stocks and coloured on the heat map's scale (no figure when fewer than five are rated). Clicking a block filters the table to that sector. An "Open the heat map" button ends the row; on phones the strip scrolls sideways and the button sits on its own line
-- **Heat map view** — opened from the sector strip ("Back to table" returns); it swaps the table for a treemap of every stock, grouped by sector and coloured by discount to intrinsic value (seven steps from deep red to deep green; hatched = low confidence, blank = not rated). Each sector header shows the median discount of its rated stocks (hidden when fewer than five are rated) and zooms to that sector when clicked. Cells can be sized by market cap or equally, link to the stock page, and show a tooltip on hover or focus. `index.html?view=map` opens straight on the map. The treemap layout (`squarify`) is hand-written — no charting library
+- **Heat map view** — opened from the sector strip ("Back to table" returns); it swaps the table for a treemap of every stock, grouped by sector and coloured by discount to intrinsic value (seven steps from deep red to deep green; hatched = low confidence, blank = not rated). Each sector header shows the median discount of its rated stocks (hidden when fewer than five are rated) and zooms to that sector when clicked. Cells can be sized by market cap or equally, link to the stock page, and show a tooltip on hover or focus. `index.html?view=map` opens straight on the map (one of the address parameters above). The treemap layout (`squarify`) is hand-written — no charting library
 - **Results table** — each row shows ticker, company, sector, current price, intrinsic value, discount %, valuation label (Undervalued / Fair / Overvalued / Highly Overvalued), and key ratios; with the columns switched, the six quality scores take the place of the valuation columns
-- Clicking a row navigates to `stock.html?ticker=<SYMBOL>`
+- Clicking a row navigates to `stock.html?ticker=<SYMBOL>`; its "← Screener" link comes back to the same screen — see "The screen in the address bar" above
 
 ## Design notes
 
