@@ -742,7 +742,7 @@
     <span class="nav-section">Stock Overview</span>
     <span class="nav-ticker-label" id="nav-ticker">—</span>
     <span class="nav-spacer"></span>
-    <a href="index.html" class="btn-back">← Screener</a>
+    <a href="index.html" class="btn-back" id="back-to-screener">← Screener</a>
   </nav>
 
   <div class="container">
@@ -916,6 +916,23 @@
     }
 
     var ticker = (getParam('ticker') || '').toUpperCase().trim();
+
+    // Where "← Screener" leads. The screener keeps the visitor's screen (filters,
+    // columns, sort order) in its address, and a stock opened from it arrives here
+    // with that address as the referrer, so the link returns to the same list.
+    // Opened any other way (a link passed on, the pattern scanner), it is the
+    // plain screener.
+    function screenerHref(referrer, here) {
+      var screener = new URL('index.html', here);
+      var from;
+      try { from = new URL(referrer); } catch (e) { return 'index.html'; }
+      var page = /index\.html$/;   // the screener answers at its folder as well as at index.html
+      var fromScreener = from.origin === screener.origin &&
+        from.pathname.replace(page, '') === screener.pathname.replace(page, '');
+      return 'index.html' + (fromScreener ? from.search : '');
+    }
+
+    document.getElementById('back-to-screener').href = screenerHref(document.referrer, window.location.href);
 
     function fmtBig(millions) {
       if (millions == null) return '—';
