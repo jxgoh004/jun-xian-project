@@ -1254,6 +1254,33 @@ class YahooFinanceFetcher:
         print(f"P/B Ratio: {ratios['price_to_book']}")
         print(f"ROE: {ratios['roe']}")
 
+
+def market_multiples(fetcher, shares_now, reporting_currency=None, trading_currency=None):
+    """Market-history multiples in the one shape every reader gets.
+
+    The live API (`multiples` in /api/fetch-stock) and the nightly snapshot (each
+    record's `multiples`) both carry this, and docs/shared/model-comparison.js
+    reads it on both pages:
+
+        {"available": True, ...the dict from `get_multiple_history`}
+        {"available": False, "reason": "currency" | "history"}
+
+    "currency": the statements and the share price are known to be in different
+    currencies, so nothing is requested; each year's multiple would carry that
+    year's exchange rate. "history": nothing could be computed, whether for lack
+    of prices, lack of statements or a failed request.
+
+    `fetcher` is a YahooFinanceFetcher, or anything with `get_multiple_history`.
+    """
+    if reporting_currency and trading_currency and reporting_currency != trading_currency:
+        return {"available": False, "reason": "currency"}
+    try:
+        history = fetcher.get_multiple_history(shares_now)
+    except Exception:
+        history = None
+    return dict(history, available=True) if history else {"available": False, "reason": "history"}
+
+
 def main():
     """Test the fetcher with a sample stock"""
     symbol = input("Enter stock symbol (e.g., AAPL): ").strip()

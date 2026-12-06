@@ -9,7 +9,7 @@ from flask_cors import CORS
 import math
 import os
 
-from shared.fetchers import YahooFinanceFetcher
+from shared.fetchers import YahooFinanceFetcher, market_multiples
 from shared.dcf_rules import GROWTH_CAP_PCT, MODEL_RULES, sector_basis
 
 BASE_DIR = os.path.dirname(os.path.abspath(__file__))
@@ -249,15 +249,9 @@ def fetch_stock(symbol):
     # book value, applied to today's figures: a second opinion that uses no
     # growth or discount assumption. Skipped when the statements and the share
     # price are in different currencies, because each year's multiple would
-    # then carry that year's exchange rate.
-    if not currency_unverified and trading_currency and currency != trading_currency:
-        multiples = {"available": False, "reason": "currency"}
-    else:
-        try:
-            history = yf.get_multiple_history(shares_raw)
-        except Exception:
-            history = None
-        multiples = dict(history, available=True) if history else {"available": False, "reason": "history"}
+    # then carry that year's exchange rate. The nightly screener job stores the
+    # same field for the stock page, so both go through one function.
+    multiples = market_multiples(yf, shares_raw, profile["financial_currency"], trading_currency)
 
     # ── 3. Build response ─────────────────────────────────────────────────────
     result = {

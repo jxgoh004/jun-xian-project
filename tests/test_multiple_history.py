@@ -2,11 +2,11 @@
 
 What the market has typically paid for a company's earnings, sales and book
 value, applied to today's figures. Covers the calculation in the Yahoo fetcher,
-the API field that carries it, and the chart helpers on the calculator page
-(no network).
+the API field that carries it, and the chart helpers the calculator page loads
+from docs/shared/model-comparison.js (no network). The chart itself is covered
+in tests/test_model_comparison.py.
 """
 import json
-import re
 import shutil
 import subprocess
 from pathlib import Path
@@ -18,6 +18,7 @@ from shared.fetchers.yahoo_finance import YahooFinanceFetcher
 
 ROOT = Path(__file__).resolve().parents[1]
 CALCULATOR = ROOT / "docs" / "projects" / "calculator" / "index.html"
+CHART = ROOT / "docs" / "shared" / "model-comparison.js"
 
 # yfinance statements are newest column first
 YEARS = pd.to_datetime(["2025-12-31", "2024-12-31", "2023-12-31", "2022-12-31"])
@@ -246,18 +247,140 @@ def test_api_survives_a_failed_or_empty_history(monkeypatch):
         assert multiples == {"available": False, "reason": "history"}
 
 
-# ── Chart helpers on the calculator page ────────────────────────────────────
+# ── Nightly snapshot field ──────────────────────────────────────────────────
+# The screener's stock page draws the same chart from data.json, so the nightly
+# job stores the same `multiples` field, plus the normalized FCF base.
 
-def _page_function(html, name):
-    match = re.search(rf"function {name}\(.*?\n}}\n", html, re.S)
-    assert match, f"{name} not found in the calculator page"
-    return match.group(0)
+class _FakeNightlyFetcher(_FakeFetcher):
+    """Adds what scripts/fetch_sp500.py reads on top of what the API reads."""
+    info = {"longName": "Test Co", "sector": "Technology", "industry": "Software",
+            "currency": "USD", "financialCurrency": "USD", "beta": 1.0}
+    normalized = {"normalized_fcf": 4.2e9, "ocf": 5e9, "avg_capex": 0.8e9, "capex_periods": []}
 
+    def get_free_cash_flow(self):
+        return 4.5e9
+
+    def get_financial_trends(self):
+        return None
+
+    def get_normalized_free_cash_flow(self):
+        if isinstance(self.normalized, Exception):
+            raise self.normalized
+        return self.normalized
+
+
+class _NoFinViz:
+    def __init__(self, symbol):
+        pass
+
+    def fetch_data(self):
+        return False
+
+
+def _nightly_record(monkeypatch, fetch_multiples=True, **overrides):
+    from scripts import fetch_sp500
+    fake = type("Fake", (_FakeNightlyFetcher,), dict(overrides, calls=[]))
+    monkeypatch.setattr(fetch_sp500, "YahooFinanceFetcher", fake)
+    monkeypatch.setattr(fetch_sp500, "FinVizFetcher", _NoFinViz)
+    return fetch_sp500.process_ticker("TEST", 1, 1, fetch_multiples=fetch_multiples), fake.calls
+
+
+def test_snapshot_record_carries_the_multiples_and_normalized_fcf(monkeypatch):
+    from scripts.fetch_sp500 import empty_record
+    record, calls = _nightly_record(monkeypatch)
+    assert record["multiples"] == dict(_FakeFetcher.history, available=True)   # the API's shape exactly
+    assert calls == [100_000_000]             # the same share count the DCF divides by
+    assert record["normalized_fcf_m"] == pytest.approx(4200.0)
+    assert record["intrinsic_value"] is not None
+    # A ticker that could not be fetched still has every field, so readers need one shape
+    assert list(record) == list(empty_record("TEST"))
+    json.dumps(record, allow_nan=False)       # a NaN would break JSON.parse for the whole snapshot
+
+
+def test_snapshot_skips_multiples_when_statements_are_in_another_currency(monkeypatch):
+    info = dict(_FakeNightlyFetcher.info, financialCurrency="TWD")
+    record, calls = _nightly_record(monkeypatch, info=info)
+    assert record["multiples"] == {"available": False, "reason": "currency"}
+    assert calls == []
+
+
+def test_snapshot_keeps_the_valuation_when_the_extras_fail(monkeypatch):
+    for history in (None, RuntimeError("yahoo is down")):
+        record, _ = _nightly_record(monkeypatch, history=history, normalized=RuntimeError("no capex rows"))
+        assert record["multiples"] == {"available": False, "reason": "history"}
+        assert record["normalized_fcf_m"] is None
+        assert record["intrinsic_value"] is not None and record["rating"] != "not_rated"
+
+
+def test_snapshot_can_leave_the_multiples_out(monkeypatch):
+    record, calls = _nightly_record(monkeypatch, fetch_multiples=False)
+    assert record["multiples"] == {"available": False, "reason": "not_fetched"}
+    assert calls == []                        # no price request was made
+    assert record["normalized_fcf_m"] == pytest.approx(4200.0)   # needs no extra request
+
+
+def _run_job(monkeypatch, script):
+    """Run the job's loop over a scripted list of outcomes, one per ticker.
+
+    An outcome is "ok", "none" (no price history), "currency", "empty" (nothing
+    fetched) or "boom" (the ticker raises). Returns (records, whether each
+    ticker was asked for its multiples).
+    """
+    from scripts import fetch_sp500
+    asked = []
+
+    def fake_process(ticker, index, total, fetch_multiples=True):
+        outcome = script[index - 1]
+        asked.append(fetch_multiples)
+        if outcome == "boom":
+            raise RuntimeError("bad ticker")
+        record = fetch_sp500.empty_record(ticker)
+        if outcome == "empty":
+            return record
+        if not fetch_multiples:
+            record["multiples"] = dict(fetch_sp500.MULTIPLES_NOT_FETCHED)
+        elif outcome == "ok":
+            record["multiples"] = {"available": True, "periods": ["FY2025"]}
+        else:
+            record["multiples"] = {"available": False, "reason": "currency" if outcome == "currency" else "history"}
+        return record
+
+    monkeypatch.setattr(fetch_sp500, "process_ticker", fake_process)
+    records = fetch_sp500.process_all([f"T{i}" for i in range(len(script))], pause_s=0)
+    return records, asked
+
+
+def test_job_stops_asking_once_price_history_is_refused(monkeypatch):
+    from scripts.fetch_sp500 import MULTIPLES_GIVE_UP_AFTER as LIMIT, MULTIPLES_NOT_FETCHED
+    script = ["ok"] + ["none"] * LIMIT + ["ok", "ok"]
+    records, asked = _run_job(monkeypatch, script)
+
+    assert asked == [True] * (1 + LIMIT) + [False, False]
+    assert records[0]["multiples"]["available"] is True
+    # The refused tickers are marked the same way as the ones never asked for
+    assert [r["multiples"] for r in records[1:]] == [MULTIPLES_NOT_FETCHED] * (LIMIT + 2)
+    assert len(records) == len(script)                        # the valuations still ran for every ticker
+
+
+def test_job_keeps_asking_through_scattered_gaps(monkeypatch):
+    from scripts.fetch_sp500 import MULTIPLES_GIVE_UP_AFTER as LIMIT
+    # A company with no history now and then is normal: an answer in between resets the count.
+    # A ticker in another currency, a failed fetch and a ticker that raises say nothing either way.
+    script = (["none"] * (LIMIT - 1) + ["ok"]) * 2 + ["none", "currency", "empty", "boom"] + ["none"] * (LIMIT - 2) + ["ok"]
+    records, asked = _run_job(monkeypatch, script)
+
+    assert all(asked)
+    assert [r["multiples"] for r in records if r["multiples"] and r["multiples"].get("reason") == "not_fetched"] == []
+    assert sum(1 for r in records if r["multiples"] == {"available": False, "reason": "history"}) == 3 * (LIMIT - 1)
+    assert records[script.index("boom")]["multiples"] is None   # an empty record, and the run went on
+    assert len(records) == len(script)
+
+
+# ── Chart helpers the calculator page loads ─────────────────────────────────
 
 @pytest.mark.skipif(shutil.which("node") is None, reason="node not installed")
 def test_chart_summary_and_axis():
-    html = CALCULATOR.read_text(encoding="utf-8")
-    script = _page_function(html, "rangeSummary") + _page_function(html, "rangeAxisMax") + """
+    script = "const { rangeSummary, rangeAxisMax } = require(" + json.dumps(str(CHART)) + ");" + """
 console.log(JSON.stringify({
   summary:     rangeSummary([224.08, null, 211.88, NaN, -5, 294.08], 220),
   nothing:     rangeSummary([null, -1], 100),
@@ -289,3 +412,6 @@ def test_calculator_page_draws_the_comparison():
     assert "buildValuationRange({" in html, "calculate() no longer draws the model comparison"
     assert "d.multiples" in html, "the page no longer reads the API's market-history multiples"
     assert "buildMethodComparison" not in html, "the old method cards should be gone, not duplicated"
+    # The chart's rules live in one module, shared with the screener's stock page
+    assert html.index('<script src="../../shared/model-comparison.js"></script>') < html.index("ModelComparison.build(")
+    assert "function computeIV(" not in html, "the page should not keep its own copy of the DCF"
