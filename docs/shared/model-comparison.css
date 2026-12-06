@@ -1,0 +1,120 @@
+/*
+ * Model comparison: every model's value per share against the price.
+ * Markup comes from model-comparison.js (ModelComparison.render).
+ *
+ * Loaded by the calculator and by the screener's stock page, before each page's
+ * own styles so a page can adjust the card (its padding is --range-pad).
+ * Colours come from the site theme's custom properties, which both pages define:
+ * --surface, --surface2, --paper, --bg, --border, --inset, --ink, --tint,
+ * --text, --text-dim, --text-bright, --green, --red.
+ */
+.range-card {
+  --range-pad: 20px;
+  background: var(--surface); box-shadow: var(--inset);
+  padding: 18px var(--range-pad) 14px; margin-bottom: 28px;
+}
+.range-head { display: flex; align-items: baseline; gap: 4px 14px; flex-wrap: wrap; }
+.range-title { font-size: 12px; font-weight: 600; color: var(--text-bright); text-transform: uppercase; letter-spacing: .06em; }
+.range-summary { font-size: 13px; color: var(--text-dim); font-variant-numeric: tabular-nums; }
+.range-summary strong { color: var(--text-bright); }
+.range-chart { --label-w: 196px; --value-w: 132px; --at: 0; margin-top: 4px; }
+.range-group {
+  font-size: 11px; font-weight: 600; color: var(--text-bright);
+  text-transform: uppercase; letter-spacing: .06em; line-height: 1.3;
+}
+/* Rows may be buttons, so everything inside one is a span laid out as a block. */
+.range-row > span, .range-name, .range-how, .range-group, .range-bar, .range-figure .v, .range-figure .d { display: block; }
+.range-row {
+  display: grid; grid-template-columns: var(--label-w) minmax(0, 1fr) var(--value-w);
+  column-gap: 14px; align-items: stretch;
+  /* Rows run to the card's edges, so the hover and active tints fill its width. */
+  width: calc(100% + 2 * var(--range-pad)); margin: 0 calc(-1 * var(--range-pad)); padding: 0 var(--range-pad);
+  background: transparent; border: 0; text-align: left; color: inherit; font: inherit;
+}
+button.range-row { cursor: pointer; }
+button.range-row:hover { background: var(--surface2); }
+.range-row.active, button.range-row.active:hover { background: var(--paper); }
+.range-label { padding: 7px 0; min-width: 0; }
+.range-name { font-size: 13px; font-weight: 600; color: var(--text-bright); line-height: 1.25; }
+.range-how { font-size: 12px; line-height: 1.3; color: var(--text-dim); margin-top: 1px; font-variant-numeric: tabular-nums; }
+/* Marks the row the page's headline value comes from. */
+.range-flag {
+  display: inline-block; margin-left: 4px; padding: 1px 5px;
+  background: #141414; color: #fcfcfd;
+  font-size: 10px; font-weight: 600; letter-spacing: .06em;
+}
+/* The track runs the full height of its row so the price line reads as one line down a group. */
+.range-track { position: relative; min-height: 44px; border-left: 1px solid var(--border); }
+.range-bar { position: absolute; left: 0; top: 50%; height: 16px; margin-top: -8px; min-width: 2px; background: var(--tint); }
+.range-row:hover .range-bar, .range-row:focus-visible .range-bar { background: #137a83; }
+/* Longer than the axis: a notched end says the bar carries on. */
+.range-bar.clipped { clip-path: polygon(0 0, 100% 0, calc(100% - 7px) 50%, 100% 100%, 0 100%); }
+.range-chart.has-price .range-track::after {
+  content: ''; position: absolute; top: 0; bottom: 0; left: calc(var(--at) * 100%);
+  border-left: 1.5px solid var(--ink);
+}
+/* Group heading rows share the grid, so the price line runs through them unbroken. */
+.range-row.head .range-label { padding: 14px 0 6px; }
+.range-row.head .range-track { min-height: 0; }
+.range-row.head .range-figure { align-self: end; padding: 0 0 7px; }
+.range-row.head .range-figure .range-group { color: var(--text-dim); }
+.range-price-label {
+  position: absolute; top: 13px; left: calc(var(--at) * 100%); padding: 0 6px;
+  font-size: 12px; font-weight: 600; color: var(--text-bright); white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+.range-price-label.flip { transform: translateX(-100%); }
+.range-figure { padding: 7px 0; text-align: right; font-variant-numeric: tabular-nums; align-self: center; }
+.range-figure .v { font-size: 15px; font-weight: 600; color: var(--text-bright); line-height: 1.25; }
+.range-figure .d { font-size: 12px; line-height: 1.3; color: var(--text-dim); margin-top: 1px; }
+.range-figure .d.below { color: var(--green); }
+.range-figure .d.above { color: var(--red); }
+.range-row.none .range-name { font-weight: 500; color: var(--text); }
+.range-row.none .range-figure .v { color: var(--text-dim); font-weight: 400; }
+
+/* ── The same figures as tables ── */
+.range-details { margin-top: 12px; }
+.range-details summary {
+  font-size: 13px; font-weight: 500; color: var(--ink); cursor: pointer; width: fit-content;
+  text-decoration: underline; text-decoration-thickness: 1.5px; text-underline-offset: 3px;
+}
+.range-details summary:hover { text-decoration-thickness: 2.5px; }
+.range-details .table-wrap { overflow-x: auto; margin: 12px 0 0; background: var(--bg); box-shadow: none; }
+.range-details .table-wrap + .table-wrap { margin-top: 8px; }
+.range-details table { width: 100%; border-collapse: collapse; font-size: 13px; font-variant-numeric: tabular-nums; }
+.range-details thead th {
+  padding: 10px 12px; background: var(--surface2);
+  color: var(--text-dim); font-size: 11px; font-weight: 600; text-align: right;
+  text-transform: uppercase; letter-spacing: .06em;
+  vertical-align: bottom; line-height: 1.3;
+}
+.range-details thead th:first-child { text-align: left; }
+.range-details tbody tr:hover { background: var(--surface2); }
+.range-details tbody td { padding: 8px 12px; text-align: right; color: var(--text); }
+.range-details tbody td:first-child { text-align: left; color: var(--text-bright); font-weight: 500; }
+.range-details td, .range-details th { white-space: normal; }
+.range-note { font-size: 12px; line-height: 1.45; color: var(--text-dim); margin-top: 10px; max-width: 70ch; }
+
+/* ── Tooltip ── */
+.range-tip {
+  position: fixed; z-index: 200; max-width: 360px; padding: 8px 10px;
+  background: #141414; color: #fcfcfd; font-size: 12px; line-height: 1.45;
+  pointer-events: none; font-variant-numeric: tabular-nums;
+}
+.range-tip-value { font-size: 15px; font-weight: 600; }
+.range-tip-name { font-weight: 600; margin-bottom: 2px; }
+.range-tip-line { color: #d6d5d0; }
+
+/* ── Narrow widths: the bar drops under its name and figure ── */
+@media (max-width: 600px) {
+  .range-card { --range-pad: 16px; padding: 16px var(--range-pad) 12px; }
+  .range-row { grid-template-columns: minmax(0, 1fr) auto; grid-template-areas: "label figure" "track track"; }
+  .range-label { grid-area: label; padding-bottom: 2px; }
+  .range-figure { grid-area: figure; padding-bottom: 2px; align-self: start; }
+  .range-track { grid-area: track; min-height: 26px; }
+  .range-row.head .range-label { padding-bottom: 2px; }
+  .range-row.head .range-figure { display: none; }
+  .range-row.head .range-track { min-height: 22px; }
+  .range-row.head:not(:first-child) .range-track { min-height: 8px; }
+  .range-price-label { top: 3px; }
+}

@@ -17,15 +17,50 @@ The screener shows the same DCF methodology operating at scale — a batch pipel
      - **Financial Services** — valued on trailing net income (`method: "ni"`, `basis: "earnings"`) with no debt or cash adjustment, because a bank's cash flow and debt are not what they are for an ordinary company
      - **REITs** (industry starting "REIT", not the whole Real Estate sector — brokers and data providers there are valued normally) — `basis: "not_rated"`, no intrinsic value: a REIT needs funds from operations, which the data sources do not provide
      - Every stock gets `rating` (`rated` / `low_confidence` / `not_rated`) and `rating_reason`. A value that is negative, over 3× the price or under 1/3 of it is `low_confidence`; the thresholds are published in `data.json` under `model`
+   - Adds two fields for the stock page's model comparison: `normalized_fcf_m` (trailing operating cash flow less the average capital spending of the periods on record) and `multiples` (the company's own median P/E, P/S and P/B over up to four fiscal years, each applied to today's per-share figure). `multiples` comes from `market_multiples()` in `shared/fetchers/yahoo_finance.py`, the function behind the calculator's live API, so the field has the same shape and the same rules in both places — see "Model comparison (stock page)" below for what it costs the run
    - Writes all results to `docs/projects/screener/data.json`
 
 2. **Static data snapshot** — `data.json` is committed to the repo and served via GitHub Pages. It contains per-stock fields: ticker, company name, sector, current price, intrinsic value, discount %, DCF method used, and a full set of financial metrics (P/E, beta, ROE, debt/equity, etc.)
 
 3. **Stock overview page** (`stock.html`) — clicking a screener row deep-links to a per-stock page that shows:
+   - A model comparison chart under the headline value: seven models' value per share against the price — see "Model comparison (stock page)" below
    - Key financial snapshot (market cap, P/E, EPS, book value, etc.)
    - Six quality scores (predictability, profitability, growth, economic moat, financial strength, valuation) as a radar chart, each listed beside it with the figures it rests on — see "Quality scores" below
    - Embedded TradingView price chart
    - DCF result summary
+
+## Model comparison (stock page)
+
+Under the headline value, a bar chart sets seven models' value per share against the share price, so the intrinsic value above it is read as one of several rather than as the answer. It is the calculator's chart: both pages load `docs/shared/model-comparison.js` and `model-comparison.css`, so the DCF engine, the rows, the reasons and the markup cannot drift apart. This page hands the module one snapshot record (`ModelComparison.fromSnapshot(stock, model)`) and its own words (`snapshotText(stock)`), and nothing else. The page stays static: every figure comes from `data.json`.
+
+Two families, as on the calculator:
+
+- **Discounted cash flow** — the screener's 20-year model on operating cash flow, free cash flow, normalized FCF and net income, at the rates the screener applied to the stock (`growth_applied_pct`, half of it, then 4%; `discount_rate_pct`). The line above the rows states those rates. The row the intrinsic value comes from is flagged BASIS and shows the snapshot's own figure, so it cannot differ from the headline by a rounded cent. No row is a button: this page has no inputs to switch
+- **What the market has paid** — the company's own median P/E, P/S and P/B over up to four fiscal years, applied to today's earnings, sales and book value per share. No growth or discount rate enters, so it is an independent check on the first family
+
+The seven rows are always there, in the same order. A row without a value says why in place of a bar:
+
+| Case | What the chart shows |
+|---|---|
+| Financial company (`basis: "earnings"`) | Only the net income row is run, with no debt or cash adjustment; the other three bases read "not used for financial companies". The three multiples are drawn |
+| REIT (`basis: "not_rated"`) | No cash flow row ("not used for REITs") and no earnings multiple: reported earnings are after property depreciation and swing with property sales, which is the reason the screener asks for funds from operations (in the December 2026 snapshot UDR's P/E by year read 186, 29, 158, 35). The sales and book value multiples are drawn |
+| Low confidence | Drawn like any other stock. A bar beyond three times the price (`model.plausible_max_price_multiple`) is cut off at the axis with a notched end, so it cannot flatten the rest; a value below zero has no bar and its row reads "below zero after debt" |
+| Loss-maker the screener does not rate | Each base with a positive figure is still discounted and labelled as what it is. The BASIS row says why there is no intrinsic value ("negative (−$2.04B), so a DCF does not apply") |
+| Value resting on net cash | The screener values a profitable company on operating cash flow even when that is negative, and the result is then net cash less the outflows. The BASIS row keeps the screener's figure and says so, rather than contradict the headline (EchoStar, December 2026). The calculator, where the visitor picks the base, refuses a negative one |
+| A multiple that cannot be computed | The calculator's reasons: fewer than three usable years on record, or a figure at or below zero today |
+| Record written before the two fields existed | "not in the nightly snapshot yet" on normalized FCF and on the three multiples |
+| Multiples not asked for, or refused, in the latest run | "not fetched in the latest nightly run" |
+| No model with a value | The panel is not shown |
+
+With the two fields in place, 502 of the 503 stocks in the December 2026 index draw the chart and 275 have all seven models; five have no multiples (four listed for under nine months, and Travelers, where a share count Yahoo reports for one year is 100 times the others and the guard in `get_multiple_history()` refuses it).
+
+**What the two fields cost the nightly job** — measured in December 2026 by running the job over the whole index from a local machine. Normalized FCF comes from statements the job already loads: no extra request. The multiples need a ticker's monthly prices, one more Yahoo request per ticker (12 instead of 11): 0.11 seconds a ticker, under a minute for the index, on a job that took 16 to 23 minutes over its previous twelve runs. Yahoo sent no rate-limit message and refused no price request in 503 tickers. `data.json` grows from 1.35 MB to 1.99 MB (206 KB to 284 KB compressed). What a local run cannot show is how Yahoo treats the extra request from GitHub's addresses, so the job protects the valuations from it:
+
+- **Stop rule** — a missing price history is rare in the S&P 500 (a company listed for under nine months), so five in a row (`MULTIPLES_GIVE_UP_AFTER`) means the request is being refused. `process_all()` then stops asking for the rest of the run and marks those records `{"available": false, "reason": "not_fetched"}`; the statement requests every valuation rests on go on as before
+- **Failure is contained** — an error while computing either field is caught and leaves the record's valuation untouched
+- **Switch** — `python scripts/fetch_sp500.py --no-multiples` leaves the multiples out by hand
+
+Limits: the four cash flow rows share one growth and one discount rate, so they tend to sit above or below the price together, which is why the headline gives each family its own range instead of one median across all seven. "Typical" is a four-year memory, so a company whose multiple has re-rated for good reasons looks expensive or cheap against it. The snapshot carries trailing net income, while the calculator's Net Income base for a non-financial company is the latest fiscal year's, so that one row can differ between the two pages for the same stock (each row states the figure it starts from). A night on which the multiples are not fetched shows the reason, not the previous night's figures.
 
 ## Quality scores (stock page)
 
@@ -97,8 +132,14 @@ docs/projects/screener/
   stock.html                        # Per-stock overview page
   quality.js                        # Quality score rules for the stock page and the table (no page code)
   data.json                         # Static snapshot of ~500 S&P 500 DCF results
+docs/shared/
+  model-comparison.js               # DCF engine and model comparison chart, shared with the calculator (no page code but the tooltip)
+  model-comparison.css              # The chart's styles
+shared/fetchers/yahoo_finance.py    # market_multiples(): the snapshot's and the live API's `multiples` field
 tests/test_quality_scores.py        # Quality score rules, and the table's sorting and chips, run under Node
 tests/test_screener_url_state.py    # The screen in the address bar: written, read back, and the stock page's way back
+tests/test_model_comparison.py      # The chart on both pages, run under Node, and a sweep of every snapshot record
+tests/test_multiple_history.py      # Multiples calculation, the API field, the nightly snapshot field and the stop rule
 ```
 
 ## UI layout (index.html)

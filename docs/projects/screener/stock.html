@@ -8,6 +8,8 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Host+Grotesk:wght@400..700&display=swap" rel="stylesheet" />
+  <!-- Model comparison chart: styles shared with the calculator (before the page's own, which adjust the card) -->
+  <link rel="stylesheet" href="../../shared/model-comparison.css" />
   <style>
     *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
 
@@ -136,6 +138,7 @@
     .anim-3 { animation-delay: .19s; }
     .anim-4 { animation-delay: .26s; }
     .anim-5 { animation-delay: .33s; }
+    .anim-6 { animation-delay: .40s; }
 
     /* ── Hero ── */
     .hero {
@@ -329,6 +332,14 @@
       color: var(--text-dim);
     }
     .panel-body { padding: 20px 24px 24px; }
+
+    /* ── Model comparison ──
+       The chart's markup and styles are docs/shared/model-comparison.js and .css,
+       shared with the calculator. Here the card only takes this page's panel
+       spacing and its quieter panel title. */
+    .range-card { --range-pad: 24px; padding: 20px var(--range-pad) 18px; margin-bottom: 24px; }
+    .range-title { color: var(--text-dim); }
+    .range-chart { --label-w: 232px; }   /* the card runs the full width here, so names get more room */
 
     /* ── Analysis grid (spider + scores) ── */
     .analysis-grid {
@@ -701,6 +712,7 @@
       .hero-left { padding: 28px 20px; }
       .panel-header { padding: 18px 16px 0; }
       .panel-body { padding: 16px 16px 20px; }
+      .range-card { --range-pad: 16px; padding: 18px var(--range-pad) 14px; }
       .stat-table td { padding: 0 16px; }
       .wk52-cell { padding: 8px 16px 12px !important; }
       .sr-label { font-size: 14px; }
@@ -778,8 +790,11 @@
         </div>
       </section>
 
+      <!-- Model comparison: the hero's intrinsic value beside every other model (filled from the snapshot record) -->
+      <section class="anim anim-2" id="model-comparison" style="display:none;" aria-label="Model comparison"></section>
+
       <!-- Analysis: spider + scores -->
-      <div class="analysis-grid anim anim-2">
+      <div class="analysis-grid anim anim-3">
         <div class="panel">
           <div class="panel-header">
             <div class="panel-header-dot"></div>
@@ -802,7 +817,7 @@
       </div>
 
       <!-- Stats: financial snapshot + key statistics -->
-      <div class="stats-grid anim anim-3">
+      <div class="stats-grid anim anim-4">
         <div class="panel">
           <div class="panel-header">
             <div class="panel-header-dot"></div>
@@ -824,7 +839,7 @@
       </div>
 
       <!-- Financial Trends (tabbed) -->
-      <section class="panel trends-section anim anim-4" id="trends-section" style="display:none;" aria-label="Financial trend charts">
+      <section class="panel trends-section anim anim-5" id="trends-section" style="display:none;" aria-label="Financial trend charts">
         <div class="trends-header">
           <div class="panel-header-dot"></div>
           <span class="panel-header-title">Financial Trends</span>
@@ -864,7 +879,7 @@
       </section>
 
       <!-- Moat section (conditional) -->
-      <section class="moat-section panel anim anim-5" id="moat-section" style="display:none;" aria-label="Economic moat summary">
+      <section class="moat-section panel anim anim-6" id="moat-section" style="display:none;" aria-label="Economic moat summary">
         <div class="panel-header">
           <div class="panel-header-dot"></div>
           <span class="panel-header-title">Economic Moat Analysis</span>
@@ -906,6 +921,8 @@
 
   <!-- Quality scores: pure functions shared with the tests (window.Quality) -->
   <script src="quality.js"></script>
+  <!-- Model comparison: the calculator's DCF and chart, shared with the tests (window.ModelComparison) -->
+  <script src="../../shared/model-comparison.js"></script>
   <script>
   (function () {
 
@@ -1601,6 +1618,22 @@
       });
     }
 
+    // ── Model comparison ─────────────────────────────────────────────────────
+    // Every model's value per share against the price, so the intrinsic value
+    // in the hero is read as one of several. The DCF, the rows and the chart
+    // are the calculator's (docs/shared/model-comparison.js); the figures are
+    // this record's, at the screener's rates. Nothing is fetched: what the
+    // snapshot does not hold, the chart says it does not have.
+    function renderModelComparison(stock) {
+      var panel = document.getElementById('model-comparison');
+      if (!window.ModelComparison) return;      // without the module the page is as it was
+      var model = ModelComparison.build(ModelComparison.fromSnapshot(stock, modelRules));
+      if (!model) return;                       // no model produced a value: nothing to compare
+      panel.innerHTML = ModelComparison.render(model, ModelComparison.snapshotText(stock));
+      ModelComparison.wireTooltip(panel, function () { return model.rows; });
+      panel.style.display = '';
+    }
+
     // ── TradingView chart ────────────────────────────────────────────────────
     function initChart(sym) {
       var outer = document.getElementById('tv-chart');
@@ -1737,6 +1770,9 @@
 
       // TradingView chart
       initChart(stock.ticker);
+
+      // Model comparison: the same chart as the calculator, from this record alone
+      renderModelComparison(stock);
 
       // Quality scores: radar, then each pillar with the parts behind it
       var quality = Quality.score(stock);

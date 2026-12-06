@@ -35,15 +35,17 @@ Jun Xian built this to show how finance domain knowledge can be encoded into a p
 
    The headline above the chart says how many models put the value above the price and gives each family's range. A bar beyond three times the price (the screener's plausibility limit) is cut off with a notched end so it cannot flatten the others. "Figures behind the chart" opens the same numbers as tables, including each fiscal year's multiple.
 
+   The DCF engine (`computeIV`), the rows, the chart's markup and its tooltip are in `docs/shared/model-comparison.js`, with the styles in `model-comparison.css` beside it. The screener's stock page loads the same two files and draws the same chart from the nightly snapshot, so the two pages cannot drift apart. This page keeps only what is its own: `buildValuationRange()` hands the module the rates in the inputs panel, the active base with the result already on screen, and this page's reasons for a row it cannot fill ("needs live data" on the offline fallback, "reporting currency unconfirmed", "not available while an exchange rate is applied"). A click on a row is caught on the results panel and switches the base.
+
 ## Market-history multiples
 
-Computed by `YahooFinanceFetcher.get_multiple_history()` and returned by the API as `multiples`.
+Computed by `YahooFinanceFetcher.get_multiple_history()` and returned by the API as `multiples`, through `market_multiples()` in the same file. The nightly screener job calls the same function and stores the same field in each `data.json` record, which is what the stock page's chart reads.
 
 - A fiscal year's multiple = average monthly close over that year (adjusted for splits, not dividends) ÷ that year's earnings, revenue or book value per share. The typical multiple is the **median** of the years on record, because with four data points one unusual year would drag a mean.
 - Value = typical multiple × today's per-share figure: trailing twelve months for earnings and revenue, latest quarter for book value, latest fiscal year for half-yearly filers.
 - A multiple needs at least three usable years (a loss year has no P/E) and a positive figure today; otherwise the row says why instead of showing a bar.
 - Share counts in the statements are restated to the quoted line when they are in different units (depositary receipts; Berkshire, whose average and period-end counts are in different classes). A count that moves more than 3× across the years is treated as an unrestated split and nothing is returned.
-- Not computed when the statements and the share price are in different currencies (`{"available": false, "reason": "currency"}`), because each year's multiple would carry that year's exchange rate. Not available from the nightly screener snapshot, so the rows read "needs live data" when the live server is offline.
+- Not computed when the statements and the share price are in different currencies (`{"available": false, "reason": "currency"}`), because each year's multiple would carry that year's exchange rate. This page's offline fallback, `calculator_cache.json`, carries neither the multiples nor normalized FCF, so those rows read "needs live data" when the live server is offline.
 
 Limits: Yahoo provides four fiscal years, so "typical" is a short memory, and a company whose multiple has re-rated for good reasons will look expensive or cheap against it.
 
@@ -76,9 +78,13 @@ Yahoo rate-limits its company-profile endpoint (HTTP 429) for the API host's sha
 
 ```
 index.html                          # This page — all UI logic in vanilla JS
+docs/shared/model-comparison.js     # DCF engine and model comparison chart, shared with the screener's stock page (no page code but the tooltip)
+docs/shared/model-comparison.css    # The chart's styles
 api_server.py                       # Flask endpoint: /api/fetch-stock/<symbol>
 shared/fetchers/yahoo_finance.py    # Pulls financials, beta, share count, analyst growth, market-history multiples
-tests/test_multiple_history.py      # Multiples calculation, the API field and the chart helpers
+tests/test_multiple_history.py      # Multiples calculation, the API field and the nightly snapshot field
+tests/test_model_comparison.py      # The chart on both pages, run under Node
+tests/test_dcf_consistency.py       # The Python and JavaScript DCF agree
 ```
 
 ## UI layout

@@ -1,6 +1,7 @@
 """The DCF exists twice: Python for the nightly screener, JavaScript for the
-calculator page. These tests keep the two copies and the shared growth cap
-in step (no network)."""
+pages (docs/shared/model-comparison.js, loaded by the calculator and by the
+screener's stock page). These tests keep the two copies and the shared growth
+cap in step (no network)."""
 import json
 import re
 import shutil
@@ -14,6 +15,7 @@ from shared.dcf_rules import GROWTH_CAP_PCT, MODEL_RULES, apply_growth_cap
 
 ROOT = Path(__file__).resolve().parents[1]
 CALCULATOR = ROOT / "docs" / "projects" / "calculator" / "index.html"
+PAGE_MODELS = ROOT / "docs" / "shared" / "model-comparison.js"
 
 # (cash flow $M, growth 1-5 %, discount rate %, shares M, debt $M, cash $M)
 CASES = [
@@ -43,11 +45,8 @@ def test_calculator_does_not_hardcode_a_different_cap():
 
 @pytest.mark.skipif(shutil.which("node") is None, reason="node not installed")
 def test_python_and_javascript_dcf_agree():
-    html = CALCULATOR.read_text(encoding="utf-8")
-    match = re.search(r"function computeIV\(.*?\n}\n", html, re.S)
-    assert match, "computeIV not found in the calculator page"
     script = (
-        match.group(0)
+        "const { computeIV } = require(" + json.dumps(str(PAGE_MODELS)) + ");\n"
         + "const cases = " + json.dumps(CASES) + ";\n"
         + "console.log(JSON.stringify(cases.map(([cf, g, r, sh, debt, cash]) =>"
         + " computeIV(cf, g / 100, g / 200, 0.04, r / 100, debt, cash, sh, 1).ivPS)));\n"

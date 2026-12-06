@@ -2,13 +2,19 @@
 fetch_sp500.py — S&P 500 batch DCF script
 
 Fetches all S&P 500 tickers from Wikipedia, computes DCF intrinsic values
-using the same logic as api_server.py and the calculator's computeIV function,
-and writes a static data.json snapshot to docs/projects/screener/data.json.
+using the same logic as api_server.py and the pages' computeIV function
+(docs/shared/model-comparison.js), and writes a static data.json snapshot to
+docs/projects/screener/data.json.
+
+Each record also carries what the stock page's model comparison cannot rebuild
+from the rest of it: the normalized FCF base and the company's own market-history
+multiples (the calculator gets both from the live API).
 
 Usage:
-    python scripts/fetch_sp500.py             # process all ~500 tickers
-    python scripts/fetch_sp500.py --limit 10  # process first 10 tickers (testing)
-    python scripts/fetch_sp500.py --seed       # write empty seed file only
+    python scripts/fetch_sp500.py                 # process all ~500 tickers
+    python scripts/fetch_sp500.py --limit 10      # process first 10 tickers (testing)
+    python scripts/fetch_sp500.py --no-multiples  # leave out the market-history multiples
+    python scripts/fetch_sp500.py --seed          # write empty seed file only
 """
 
 import argparse
@@ -24,7 +30,7 @@ import pandas as pd
 # Add project root to sys.path so fetcher modules resolve correctly
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
-from shared.fetchers import YahooFinanceFetcher, FinVizFetcher
+from shared.fetchers import YahooFinanceFetcher, FinVizFetcher, market_multiples
 from shared.dcf_rules import MODEL_RULES, apply_growth_cap, rate_result, sector_basis
 
 # ---------------------------------------------------------------------------
@@ -59,7 +65,7 @@ def calculate_intrinsic_value(cash_flow_m, growth_1_5_pct, discount_rate_pct,
     """
     Compute per-share intrinsic value using a 20-year DCF model.
 
-    Matches docs/projects/calculator/index.html computeIV exactly:
+    Matches computeIV in docs/shared/model-comparison.js exactly:
       - cumulative discount factor: prev_df / (1 + r)   NOT (1+r)**year
       - growth phases: years 1-5 = g1, years 6-10 = g2 (=g1/2), years 11-20 = g3 (=4%)
       - all monetary inputs in millions; result is per-share in USD
@@ -266,16 +272,20 @@ def to_millions(value):
     return f / 1_000_000
 
 
-def process_ticker(ticker, index, total):
-    """
-    Fetch data for one ticker and return a dict matching the data.json schema.
+# The multiples need a ticker's monthly prices: the one Yahoo request this job
+# makes beyond the statements. A missing price history is rare in the S&P 500
+# (a company listed for under nine months), so this many in a row means Yahoo is
+# refusing the request. The job then stops asking for the rest of the run rather
+# than put at risk the statement requests every valuation rests on.
+MULTIPLES_GIVE_UP_AFTER = 5
 
-    Fields returned:
-        ticker, company_name, sector, current_price,
-        intrinsic_value, discount_pct, method, valuation_label,
-        plus enriched fields for the stock overview page.
-    """
-    null_record = {
+# What a record carries when the job did not ask for its multiples.
+MULTIPLES_NOT_FETCHED = {"available": False, "reason": "not_fetched"}
+
+
+def empty_record(ticker):
+    """The record for a ticker nothing could be fetched for: every field, no data."""
+    return {
         "ticker": ticker,
         "company_name": ticker,
         "sector": "N/A",
@@ -303,6 +313,7 @@ def process_ticker(ticker, index, total):
         "shares_outstanding_m": None,
         "ocf_m": None,
         "fcf_m": None,
+        "normalized_fcf_m": None,
         "ni_ttm_m": None,
         "debt_m": None,
         "cash_m": None,
@@ -315,13 +326,27 @@ def process_ticker(ticker, index, total):
         "rating": "not_rated",
         "rating_reason": "no_data",
         "trends": None,
+        "multiples": None,
     }
 
+
+def process_ticker(ticker, index, total, fetch_multiples=True):
+    """
+    Fetch data for one ticker and return a dict matching the data.json schema.
+
+    Fields returned:
+        ticker, company_name, sector, current_price,
+        intrinsic_value, discount_pct, method, valuation_label,
+        plus enriched fields for the stock overview page.
+
+    `fetch_multiples=False` leaves out the monthly-price request behind the
+    market-history multiples; the record then says they were not fetched.
+    """
     # ── Yahoo Finance ────────────────────────────────────────────────────────
     yf = YahooFinanceFetcher(ticker)
     if not yf.fetch_all_data():
         print(f"[{index}/{total}] {ticker}: fetch failed (Yahoo)")
-        return null_record
+        return empty_record(ticker)
 
     info = yf.info or {}
 
@@ -357,6 +382,25 @@ def process_ticker(ticker, index, total):
     except Exception as exc:
         print(f"[{index}/{total}] {ticker}: trend extraction failed — {exc}")
         trends = None
+
+    # ── Model comparison on the stock page ───────────────────────────────────
+    # Normalized FCF (TTM operating cash flow less average capital spending)
+    # comes from statements already loaded above.
+    normalized_fcf_m = None
+    try:
+        nfcf = yf.get_normalized_free_cash_flow()
+        if nfcf:
+            normalized_fcf_m = to_millions(nfcf["normalized_fcf"])
+    except Exception as exc:
+        print(f"[{index}/{total}] {ticker}: normalized FCF failed — {exc}")
+
+    # What the market has typically paid for the company's earnings, sales and
+    # book value. Same field, same rules as the live API's `multiples`.
+    if fetch_multiples:
+        multiples = market_multiples(
+            yf, shares_raw, info.get("financialCurrency"), info.get("currency"))
+    else:
+        multiples = dict(MULTIPLES_NOT_FETCHED)
 
     beta = safe_float(info.get("beta"))
 
@@ -486,6 +530,7 @@ def process_ticker(ticker, index, total):
         "shares_outstanding_m": shares_millions,
         "ocf_m": ocf_m,
         "fcf_m": fcf_m,
+        "normalized_fcf_m": normalized_fcf_m,
         "ni_ttm_m": ni_cont_ops_m,
         "debt_m": debt_m,
         "cash_m": cash_m,
@@ -498,7 +543,50 @@ def process_ticker(ticker, index, total):
         "rating": valued["rating"],
         "rating_reason": valued["rating_reason"],
         "trends": trends,
+        "multiples": multiples,
     }
+
+
+def process_all(tickers, fetch_multiples=True, pause_s=0.5):
+    """Run `process_ticker` over every ticker in turn and return the records.
+
+    A ticker that raises gets an empty record, so one bad company cannot stop
+    the run. The market-history multiples are dropped for the rest of the run
+    once `MULTIPLES_GIVE_UP_AFTER` tickers in a row came back with no price
+    history; those tickers' records are marked "not fetched" too, because the
+    request was refused, not answered.
+    """
+    total = len(tickers)
+    stocks = []
+    refused = []        # records in the current unbroken run of missing price histories
+
+    for i, ticker in enumerate(tickers, start=1):
+        try:
+            record = process_ticker(ticker, i, total, fetch_multiples=fetch_multiples)
+        except Exception as exc:
+            print(f"[{i}/{total}] {ticker}: unexpected error — {exc}")
+            record = empty_record(ticker)
+
+        multiples = record.get("multiples")
+        if fetch_multiples and multiples:
+            if multiples.get("available"):
+                refused = []
+            elif multiples.get("reason") == "history":
+                refused.append(record)
+            if len(refused) >= MULTIPLES_GIVE_UP_AFTER:
+                fetch_multiples = False
+                for earlier in refused:
+                    earlier["multiples"] = dict(MULTIPLES_NOT_FETCHED)
+                print(f"[{i}/{total}] no price history for {len(refused)} tickers in a row: "
+                      "market-history multiples are skipped for the rest of this run")
+
+        stocks.append(record)
+
+        # Rate limiting — avoid Yahoo Finance 429 errors
+        if i < total:
+            time.sleep(pause_s)
+
+    return stocks
 
 
 # ---------------------------------------------------------------------------
@@ -520,6 +608,11 @@ def main():
         "--seed",
         action="store_true",
         help="Write an empty seed data.json and exit immediately.",
+    )
+    parser.add_argument(
+        "--no-multiples",
+        action="store_true",
+        help="Leave out the market-history multiples (one fewer Yahoo request per ticker).",
     )
     args = parser.parse_args()
 
@@ -560,49 +653,12 @@ def main():
         tickers = tickers[: args.limit]
         print(f"Limiting to first {len(tickers)} tickers.")
 
-    total = len(tickers)
-    stocks = []
+    stocks = process_all(tickers, fetch_multiples=not args.no_multiples)
 
-    for i, ticker in enumerate(tickers, start=1):
-        try:
-            record = process_ticker(ticker, i, total)
-        except Exception as exc:
-            print(f"[{i}/{total}] {ticker}: unexpected error — {exc}")
-            record = {
-                "ticker": ticker,
-                "company_name": ticker,
-                "sector": "N/A",
-                "current_price": None,
-                "intrinsic_value": None,
-                "discount_pct": None,
-                "method": "N/A",
-                "valuation_label": "N/A",
-                "industry": "N/A",
-                "beta": None, "market_cap_m": None, "pe_ratio": None,
-                "forward_pe": None, "eps_ttm": None, "forward_eps": None,
-                "peg_ratio": None, "dividend_yield_pct": None,
-                "wk52_high": None, "wk52_low": None,
-                "book_value_per_share": None, "return_on_equity": None,
-                "debt_to_equity": None, "revenue_per_share": None,
-                "revenue_ttm_m": None, "shares_outstanding_m": None,
-                "ocf_m": None, "fcf_m": None, "ni_ttm_m": None,
-                "debt_m": None, "cash_m": None,
-                "growth_1_5_pct": None, "growth_applied_pct": None,
-                "growth_capped": False, "growth_source": None,
-                "discount_rate_pct": None,
-                "basis": None, "rating": "not_rated", "rating_reason": "no_data",
-                "trends": None,
-            }
-
-        if ticker in existing_moat:
-            record["moat"]       = existing_moat[ticker]["moat"]
-            record["moat_score"] = existing_moat[ticker]["moat_score"]
-
-        stocks.append(record)
-
-        # Rate limiting — avoid Yahoo Finance 429 errors
-        if i < total:
-            time.sleep(0.5)
+    for record in stocks:
+        if record["ticker"] in existing_moat:
+            record["moat"]       = existing_moat[record["ticker"]]["moat"]
+            record["moat_score"] = existing_moat[record["ticker"]]["moat_score"]
 
     updated_at = datetime.utcnow().strftime("%Y-%m-%dT%H:%M:%SZ")
     output = {"updated_at": updated_at, "model": MODEL_RULES, "stocks": stocks}
@@ -629,7 +685,9 @@ def main():
     with open(calc_cache_path, "w", encoding="utf-8") as f:
         json.dump(calc_cache, f, separators=(",", ":"))
 
+    with_multiples = sum(1 for s in stocks if (s.get("multiples") or {}).get("available"))
     print(f"\nDone. {len(stocks)} stocks written to {output_path}")
+    print(f"Market-history multiples: {with_multiples} of {len(stocks)} stocks")
     print(f"Calculator cache written to {calc_cache_path}")
     print(f"updated_at: {updated_at}")
 
