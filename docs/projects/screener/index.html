@@ -860,6 +860,7 @@
         case 'below_price_multiple': return 'Model value is under 1/' + Math.round(1 / min) + ' of the price';
         case 'reit':                 return 'REIT: needs funds from operations, not cash flow';
         case 'negative_earnings':    return 'Earnings are negative';
+        case 'negative_cash_flow':   return 'Cash flow is negative';
         default:                     return 'Not enough data';
       }
     }
@@ -867,7 +868,7 @@
     var RATING_NOTES = {
       rated: 'Results inside the range the model can speak to. Banks, insurers and asset managers are valued on earnings.',
       low_confidence: 'The model produced a number, but one so far from the price that the inputs are the likelier explanation. Shown for transparency, not ranked.',
-      not_rated: 'No valuation: REITs need funds from operations, and companies with negative earnings have nothing to discount.'
+      not_rated: 'No valuation: REITs need funds from operations, and a company whose earnings or selected cash flow is negative gives the model nothing to discount.'
     };
 
     // ---------------------------------------------------------------------------

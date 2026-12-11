@@ -153,8 +153,6 @@
   //       missing: {nfcf: '…'},               the page's words for a base with no figure
   //       active,               key of the base the headline value comes from
   //       activeCashFlow, activeValue,        that row's figures, when the page has its own
-  //       activeValueStands,    draw `activeValue` even on a negative cash flow: it is
-  //                             the intrinsic value the page already shows
   //       g1, g2, g3, r, debt, cash, shares, exchangeRate,
   //       noNetDebt,            the model ran without the debt and cash adjustment
   //       switchable,           rows can be chosen (the calculator)
@@ -183,9 +181,6 @@
       const cf = active && dcf.activeCashFlow !== undefined ? dcf.activeCashFlow : bases[key];
       // The page's own figure for the row its headline value comes from.
       const own = active && dcf.activeValue !== undefined;
-      // A page whose headline is that figure keeps it on a negative cash flow
-      // too: it is positive only where net cash outweighs the outflows.
-      const onNetCash = cf < 0 && own && dcf.activeValueStands && dcf.activeValue > 0;
       const row = { group: 'dcf', key, name, active, value: null, how: '', lines: [] };
       if (dcf.why) {
         row.how = dcf.why;
@@ -193,17 +188,19 @@
         row.how = dcf.financialWhy || 'not used for banks and insurers';
       } else if (cf == null || isNaN(cf)) {
         row.how = missing[key] || 'no figure available';
-      } else if (cf < 0 && !onNetCash) {
+      } else if (cf < 0) {
+        // No base is discounted from a negative figure, the flagged one included:
+        // the screener does not rate such a stock (shared/dcf_rules.py).
         row.how = `negative (−${fmtM(-cf)}), so a DCF does not apply`;
       } else {
         const value = own
           ? dcf.activeValue
           : computeIV(cf, g1, g2, g3, r, debt, cash, shares, exchangeRate).ivPS;
-        const from = (cf < 0 ? '−' : '') + fmtM(Math.abs(cf));
+        const from = fmtM(cf);
         if (value > 0) {
           row.value = value;
           row.switchable = !!dcf.switchable && !active;
-          row.how = `from ${from} a year` + (onNetCash ? ': the value is net cash less the outflows' : '');
+          row.how = `from ${from} a year`;
           row.lines = [
             `20 years of cash flow, starting from ${from}`,
             `growing ${fmtRate(g1 * 100)}, ${fmtRate(g2 * 100)}, then ${fmtRate(g3 * 100)} a year`,
@@ -398,14 +395,8 @@
       noNetDebt: financial,
     };
     // The flagged row shows the snapshot's own figure, so it cannot differ from
-    // the page's headline value by a rounded cent. The screener values a
-    // profitable company on its operating cash flow even when that is negative
-    // (the result is then net cash less the outflows); the row keeps that figure
-    // rather than contradict the intrinsic value shown above it.
-    if (isNum(stock.intrinsic_value)) {
-      dcf.activeValue = stock.intrinsic_value;
-      dcf.activeValueStands = true;
-    }
+    // the page's headline value by a rounded cent.
+    if (isNum(stock.intrinsic_value)) dcf.activeValue = stock.intrinsic_value;
 
     return {
       price: stock.current_price,
@@ -442,7 +433,9 @@
           ? 'A financial company is valued on net income, with no debt or cash adjustment. '
           : 'Debt is subtracted and cash added. Normalized FCF is operating cash flow less the average capital '
             + 'spending of the periods on record, which smooths a one-off investment surge. ')
-        + 'The row marked as the basis is the one behind the intrinsic value above.';
+        + (isNum(stock.intrinsic_value)
+          ? 'The row marked as the basis is the one behind the intrinsic value above.'
+          : 'The row marked as the basis is the one the screener selects. It cannot be discounted here, so the stock has no intrinsic value.');
     }
     return {
       dcfHint,

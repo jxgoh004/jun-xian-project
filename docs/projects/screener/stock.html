@@ -982,6 +982,15 @@
           return 'Not rated: a REIT is judged on funds from operations, which this model does not have. A cash-flow DCF would mislead.';
         case 'negative_earnings':
           return 'Not rated: earnings are negative, so there is nothing for the model to discount.';
+        case 'negative_cash_flow':
+          // A profitable company whose selected cash flow is negative. The screener
+          // does not move to another base to get a number (shared/dcf_rules.py).
+          var onFcf = stock.method === 'fcf';
+          var figure = onFcf ? stock.fcf_m : stock.ocf_m;
+          return 'Not rated: ' + (onFcf ? 'free cash flow' : 'operating cash flow') + ' is negative (' + fmtBig(figure).replace('-', '−') + '), '
+            + 'so the model would be discounting outflows, which is not a value. '
+            + (onFcf ? 'The screener uses free cash flow here because operating cash flow is more than 1.5 times net income. ' : '')
+            + 'The comparison below shows what the other models give.';
         case 'no_data':
           return 'Not rated: not enough data to run the model.';
       }
