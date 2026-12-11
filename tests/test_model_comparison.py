@@ -142,7 +142,7 @@ def _record(**changes):
         growth_applied_pct=stock["growth_applied_pct"], discount_rate_pct=stock["discount_rate_pct"],
         shares_millions=stock["shares_outstanding_m"], debt_m=stock["debt_m"], cash_m=stock["cash_m"],
         current_price=stock["current_price"],
-        dcf_not_applicable=loss and (stock["fcf_m"] is None or stock["fcf_m"] < 0),
+        negative_earnings=loss,
     ))
     return stock
 
@@ -429,28 +429,47 @@ def test_a_low_confidence_value_is_drawn_like_any_other():
 
 
 @needs_node
-def test_a_value_resting_on_net_cash_keeps_the_screeners_figure():
-    # The screener values a profitable company on operating cash flow even when that is negative.
-    # The result is then net cash less the discounted outflows (EchoStar, December 2026).
-    stock = _record(ocf_m=-80.0, fcf_m=-500.0, normalized_fcf_m=-300.0, ni_ttm_m=9000.0,
-                    debt_m=1000.0, cash_m=30000.0, growth_1_5_pct=-50.0, growth_applied_pct=-50.0)
-    assert stock["method"] == "ocf" and 0 < stock["intrinsic_value"] < (30000.0 - 1000.0) / 500.0
+def test_a_profitable_company_on_a_negative_base_is_not_valued_on_it():
+    # Operating cash flow over 1.5 times net income selects free cash flow, and that is negative (a utility
+    # building out its network). The screener gives no value and does not move to another base.
+    utility = _record(method="fcf", ocf_m=5000.0, fcf_m=-812.0, normalized_fcf_m=-300.0, ni_ttm_m=2500.0)
+    # Net cash would have turned twenty years of outflows into a positive figure (EchoStar, December 2026)
+    cash_rich = _record(ocf_m=-80.0, fcf_m=-500.0, normalized_fcf_m=-300.0, ni_ttm_m=9000.0,
+                        debt_m=1000.0, cash_m=30000.0, growth_1_5_pct=-50.0, growth_applied_pct=-50.0)
+    for stock in (utility, cash_rich):
+        assert (stock["rating"], stock["rating_reason"], stock["intrinsic_value"]) == (
+            "not_rated", "negative_cash_flow", None)
+    charts = _from_snapshot({"utility": utility, "cash_rich": cash_rich})
+
+    # The basis row is still the base the screener selects, and says why it has no value
+    rows = _rows(charts["utility"])
+    assert rows["fcf"]["active"] and rows["fcf"]["value"] is None
+    assert rows["fcf"]["how"] == "negative (−$812M), so a DCF does not apply"
+    assert rows["nfcf"]["how"] == "negative (−$300M), so a DCF does not apply"
+    # The other bases are drawn as what they are, so the visitor sees what each would give
+    assert rows["ocf"]["value"] == pytest.approx(_python_dcf(5000.0), abs=CENT) and not rows["ocf"]["active"]
+    assert rows["ni"]["value"] == pytest.approx(_python_dcf(2500.0), abs=CENT)
+    assert rows["pe"]["value"] == 120.0
+    # The note does not point at an intrinsic value the page does not have
+    assert "the one the screener selects. It cannot be discounted here" in charts["utility"]["words"]
+    assert "behind the intrinsic value above" not in charts["utility"]["words"]
+
+    # Net cash does not rescue a negative base: no row keeps a figure the screener no longer reports
+    rows = _rows(charts["cash_rich"])
+    assert rows["ocf"]["active"] and rows["ocf"]["value"] is None
+    assert rows["ocf"]["how"] == "negative (−$80M), so a DCF does not apply"
+    assert rows["fcf"]["how"] == "negative (−$500M), so a DCF does not apply"
+    # A shrinking cash flow is written with a minus sign, like every other negative figure on the page
+    assert rows["ni"]["lines"][1] == "growing −50.00%, −25.00%, then 4.00% a year"
+    assert charts["cash_rich"]["hint"] == "Growth −50.00%, −25.00%, then 4.00% a year; discounted at 6.26%."
+
+    # The calculator refuses it the same way, whatever figure its own inputs produced
     page_input = _input(bases={"ocf": -80.0, "fcf": 4000.0, "nfcf": 4200.0, "ni": 3500.0},
                         activeCashFlow=-80.0, activeValue=57.0)
-    chart = _from_snapshot({"stock": stock})["stock"]
-    rows = _rows(chart)
-
-    # The basis row cannot contradict the intrinsic value in the hero, so it shows that figure and says what it is
-    assert rows["ocf"]["active"] and rows["ocf"]["value"] == stock["intrinsic_value"]
-    assert rows["ocf"]["how"] == "from −$80M a year: the value is net cash less the outflows"
-    assert rows["ocf"]["lines"][0] == "20 years of cash flow, starting from −$80M"
-    # A shrinking cash flow is written with a minus sign, like every other negative figure on the page
-    assert rows["ocf"]["lines"][1] == "growing −50.00%, −25.00%, then 4.00% a year"
-    assert chart["hint"] == "Growth −50.00%, −25.00%, then 4.00% a year; discounted at 6.26%."
-    # Every other negative base is still refused
-    assert rows["fcf"]["how"] == "negative (−$500M), so a DCF does not apply"
-    # The calculator, which lets the visitor pick the base, keeps refusing it
     assert _rows(_build({"page": page_input})["page"])["ocf"]["how"] == "negative (−$80M), so a DCF does not apply"
+
+    # An ordinary stock's note still points at its intrinsic value
+    assert "behind the intrinsic value above" in _from_snapshot({"s": _record()})["s"]["words"]
 
 
 @needs_node
@@ -525,7 +544,11 @@ def test_every_snapshot_record_draws_cleanly_and_agrees_with_the_python_dcf():
             assert active == [] and {rows[key]["how"] for key in BASES} == {"not used for REITs"}, ticker
         else:
             assert active == [stock["method"]], ticker
-            assert rows[stock["method"]]["value"] == (value if value is not None and value > 0 else None), ticker
+            # No row has a value on a negative base. A record written before the screener stopped
+            # valuing one (December 2026) may still carry a figure; the row does not draw it.
+            figure = stock["ni_ttm_m"] if stock["method"] == "ni" else stock[stock["method"] + "_m"]
+            usable = value is not None and value > 0 and not (figure is not None and figure < 0)
+            assert rows[stock["method"]]["value"] == (value if usable else None), ticker
 
             # Every other cash flow row is what the Python DCF gives for that base
             financial = stock["basis"] == "earnings"

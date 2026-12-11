@@ -16,7 +16,8 @@ The screener shows the same DCF methodology operating at scale — a batch pipel
    - Applies the sector basis and plausibility rating from `shared/dcf_rules.py` (`value_stock()`):
      - **Financial Services** — valued on trailing net income (`method: "ni"`, `basis: "earnings"`) with no debt or cash adjustment, because a bank's cash flow and debt are not what they are for an ordinary company
      - **REITs** (industry starting "REIT", not the whole Real Estate sector — brokers and data providers there are valued normally) — `basis: "not_rated"`, no intrinsic value: a REIT needs funds from operations, which the data sources do not provide
-     - Every stock gets `rating` (`rated` / `low_confidence` / `not_rated`) and `rating_reason`. A value that is negative, over 3× the price or under 1/3 of it is `low_confidence`; the thresholds are published in `data.json` under `model`
+     - **A negative base** — the model discounts cash coming in, so a stock whose selected figure is negative gets no intrinsic value and `rating: "not_rated"`. `rating_reason` is `negative_cash_flow` for a profitable company whose selected cash flow is negative, and `negative_earnings` for a loss-maker with no positive free cash flow or a financial company with no profit. The record keeps `method` and `basis`, so the pages can say which figure was negative — see "A negative cash flow base" below
+     - Every stock gets `rating` (`rated` / `low_confidence` / `not_rated`) and `rating_reason`. A value that is negative (debt outweighs a positive cash flow), over 3× the price or under 1/3 of it is `low_confidence`; the thresholds are published in `data.json` under `model`
    - Adds two fields for the stock page's model comparison: `normalized_fcf_m` (trailing operating cash flow less the average capital spending of the periods on record) and `multiples` (the company's own median P/E, P/S and P/B over up to four fiscal years, each applied to today's per-share figure). `multiples` comes from `market_multiples()` in `shared/fetchers/yahoo_finance.py`, the function behind the calculator's live API, so the field has the same shape and the same rules in both places — see "Model comparison (stock page)" below for what it costs the run
    - Writes all results to `docs/projects/screener/data.json`
 
@@ -46,7 +47,7 @@ The seven rows are always there, in the same order. A row without a value says w
 | REIT (`basis: "not_rated"`) | No cash flow row ("not used for REITs") and no earnings multiple: reported earnings are after property depreciation and swing with property sales, which is the reason the screener asks for funds from operations (in the December 2026 snapshot UDR's P/E by year read 186, 29, 158, 35). The sales and book value multiples are drawn |
 | Low confidence | Drawn like any other stock. A bar beyond three times the price (`model.plausible_max_price_multiple`) is cut off at the axis with a notched end, so it cannot flatten the rest; a value below zero has no bar and its row reads "below zero after debt" |
 | Loss-maker the screener does not rate | Each base with a positive figure is still discounted and labelled as what it is. The BASIS row says why there is no intrinsic value ("negative (−$2.04B), so a DCF does not apply") |
-| Value resting on net cash | The screener values a profitable company on operating cash flow even when that is negative, and the result is then net cash less the outflows. The BASIS row keeps the screener's figure and says so, rather than contradict the headline (EchoStar, December 2026). The calculator, where the visitor picks the base, refuses a negative one |
+| Profitable company on a negative base (`rating_reason: "negative_cash_flow"`) | The BASIS row is still the base the screener selects and says why it has no value ("negative (−$5.16B), so a DCF does not apply"). Every other base with a positive figure is discounted and labelled as what it is, and the three multiples are drawn, so the visitor sees what each would give without the screener picking one. No row draws a value from a negative figure, on this page or the calculator |
 | A multiple that cannot be computed | The calculator's reasons: fewer than three usable years on record, or a figure at or below zero today |
 | Record written before the two fields existed | "not in the nightly snapshot yet" on normalized FCF and on the three multiples |
 | Multiples not asked for, or refused, in the latest run | "not fetched in the latest nightly run" |
@@ -61,6 +62,28 @@ With the two fields in place, 502 of the 503 stocks in the December 2026 index d
 - **Switch** — `python scripts/fetch_sp500.py --no-multiples` leaves the multiples out by hand
 
 Limits: the four cash flow rows share one growth and one discount rate, so they tend to sit above or below the price together, which is why the headline gives each family its own range instead of one median across all seven. "Typical" is a four-year memory, so a company whose multiple has re-rated for good reasons looks expensive or cheap against it. The snapshot carries trailing net income, while the calculator's Net Income base for a non-financial company is the latest fiscal year's, so that one row can differ between the two pages for the same stock (each row states the figure it starts from). A night on which the multiples are not fetched shows the reason, not the previous night's figures.
+
+## A negative cash flow base
+
+The base is selected first (operating cash flow; free cash flow when earnings are negative or operating cash flow is more than 1.5 times net income) and then checked. When the selected figure is negative the stock is not rated: `base_not_rated_reason()` in `shared/dcf_rules.py`, applied by `value_stock()`. Before December 2026 the model ran anyway and published twenty years of discounted outflows less debt as a negative "intrinsic value", flagged low confidence with a note blaming debt.
+
+In the 10 December 2026 snapshot this is 31 of 503 stocks:
+
+- **27 on free cash flow** — 23 utilities, plus Oracle, Southwest, Norwegian Cruise Line and Williams. Operating cash flow is over 1.5 times net income, so free cash flow is selected, and capital spending is larger than operating cash flow. A regulated utility funds its network with debt and new shares by design; the outflow describes that funding, not what the shares are worth
+- **4 on operating cash flow** — Bunge, Coherent, Super Micro and EchoStar: profitable on paper, with the cash absorbed by inventory and receivables. EchoStar's figure was positive (+$14.70) only because its net cash outweighed the outflows
+
+What was decided, and why:
+
+- **Not rated, with a reason of its own** (`negative_cash_flow`). Rated stays at 375; low confidence goes from 94 to 63 and not rated from 34 to 65. No rated stock's value changes, so the default ranking is untouched. It matches what the screener already did for a loss-maker with negative free cash flow and for a REIT: the model says it cannot answer
+- **No move to another base.** Falling back to operating cash flow would rate 24 of the 31, 20 of them above the share price, on the figure the 1.5× rule had just set aside as inflated, and exactly where capital spending is heaviest. Falling back to net income would rate 13 and leave 14 under a third of the price; it would value a utility the way the screener values a bank. Either way the number's meaning would change stock by stock
+- **Nothing is hidden.** The stock page's comparison chart draws the other bases and the three market-history values for these stocks, each labelled, and the note under the headline names the negative figure
+- **`negative_value` now means one thing**: a positive base that debt outweighs (12 stocks in the same snapshot, Charter among them). The stock page's note for it was always written for that case
+
+A value from the company's own historical multiples as the headline for these stocks was considered and left out: it sits near the price by construction, so it would enter the ranking as "fairly valued" beside DCF discounts that mean something else.
+
+The calculator keeps the same selection and says so: the live API returns `base_not_rated_reason` from the same function, and the page shows a warning naming the negative figure. It still calculates, because every input there is the visitor's to change; the result is then labelled "Not a valuation". `tests/test_dcf_consistency.py` covers the rule, the API field and the page's offline copy of it.
+
+A snapshot written before the rule keeps its old figures until the nightly job rewrites it (`test_snapshot_matches_the_rules` checks such a record against the old rule, and the chart draws no value from a negative figure either way).
 
 ## Quality scores (stock page)
 
@@ -146,7 +169,7 @@ tests/test_multiple_history.py      # Multiples calculation, the API field, the 
 
 - **Search + filters** — text search by ticker/company, sector dropdown, sort by discount % or other metrics
 - **Quality chips** — a second row of filters, "Scores 7 or more on" with one chip per quality pillar — see "Quality scores in the table" above
-- **Rating tabs** — Rated (default), Low confidence, Not rated. Flagged and unrated rows show the reason in place of a valuation label. A text search looks across all three tabs. The Columns switch (Valuation or Quality scores) sits at the end of this row
+- **Rating tabs** — Rated (default), Low confidence, Not rated. Flagged and unrated rows show the reason in place of a valuation label ("Cash flow is negative" for a negative base). A text search looks across all three tabs. The Columns switch (Valuation or Quality scores) sits at the end of this row
 - **Sector strip** — a row of blocks above the table, one per sector, ranked by the median discount of its rated stocks and coloured on the heat map's scale (no figure when fewer than five are rated). Clicking a block filters the table to that sector. An "Open the heat map" button ends the row; on phones the strip scrolls sideways and the button sits on its own line
 - **Heat map view** — opened from the sector strip ("Back to table" returns); it swaps the table for a treemap of every stock, grouped by sector and coloured by discount to intrinsic value (seven steps from deep red to deep green; hatched = low confidence, blank = not rated). Each sector header shows the median discount of its rated stocks (hidden when fewer than five are rated) and zooms to that sector when clicked. Cells can be sized by market cap or equally, link to the stock page, and show a tooltip on hover or focus. `index.html?view=map` opens straight on the map (one of the address parameters above). The treemap layout (`squarify`) is hand-written — no charting library
 - **Results table** — each row shows ticker, company, sector, current price, intrinsic value, discount %, valuation label (Undervalued / Fair / Overvalued / Highly Overvalued), and key ratios; with the columns switched, the six quality scores take the place of the valuation columns

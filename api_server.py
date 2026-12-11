@@ -10,7 +10,7 @@ import math
 import os
 
 from shared.fetchers import YahooFinanceFetcher, market_multiples
-from shared.dcf_rules import GROWTH_CAP_PCT, MODEL_RULES, sector_basis
+from shared.dcf_rules import GROWTH_CAP_PCT, MODEL_RULES, base_not_rated_reason, sector_basis
 
 BASE_DIR = os.path.dirname(os.path.abspath(__file__))
 app = Flask(__name__, static_folder=BASE_DIR, static_url_path='')
@@ -200,6 +200,12 @@ def fetch_stock(symbol):
     auto_switch_to_fcf  = recommended_method == "fcf"
     # DCF is not applicable when all earnings bases are negative
     dcf_not_applicable  = negative_earnings and (fcf_m is None or fcf_is_negative)
+    # Whether the screener would rate the stock on the pre-selected base
+    # (shared/dcf_rules.py): "negative_cash_flow" when a profitable company's
+    # selected cash flow is negative, "negative_earnings" for a loss-maker with
+    # no positive free cash flow. The page still lets the user calculate.
+    recommended_base_m = {"ni": ni_cont_ops_m, "fcf": fcf_m}.get(recommended_method, ocf_m)
+    base_reason = base_not_rated_reason(basis, recommended_base_m, negative_earnings)
 
     debt_raw  = yf.get_total_debt()
     cash_raw  = yf.get_cash_and_short_term_investments()
@@ -285,6 +291,7 @@ def fetch_stock(symbol):
         "switch_reason":      switch_reason,
         "negative_earnings":  negative_earnings,
         "dcf_not_applicable": dcf_not_applicable,
+        "base_not_rated_reason": base_reason,   # None | "negative_cash_flow" | "negative_earnings"
         "ocf_to_ni_ratio":    round(ocf_m / ni_cont_ops_m, 2) if (ocf_m and ni_cont_ops_m and ni_cont_ops_m > 0) else None,
 
         # Balance sheet (in millions)

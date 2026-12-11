@@ -31,7 +31,8 @@ import pandas as pd
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
 from shared.fetchers import YahooFinanceFetcher, FinVizFetcher, market_multiples
-from shared.dcf_rules import MODEL_RULES, apply_growth_cap, rate_result, sector_basis
+from shared.dcf_rules import (MODEL_RULES, apply_growth_cap, base_not_rated_reason,
+                              rate_result, sector_basis)
 
 # ---------------------------------------------------------------------------
 # Discount-rate lookup table (copied from api_server.py)
@@ -108,36 +109,37 @@ def calculate_intrinsic_value(cash_flow_m, growth_1_5_pct, discount_rate_pct,
 
 def value_stock(sector, method, ocf_m, fcf_m, ni_m, growth_applied_pct,
                 discount_rate_pct, shares_millions, debt_m, cash_m,
-                current_price, dcf_not_applicable=False, industry=None):
+                current_price, negative_earnings=False, industry=None):
     """Apply the sector basis, run the DCF and rate the result.
 
     `method` is the cash-flow method chosen for an ordinary company ('ocf' or
     'fcf'). Financials override it with net income and skip the debt and cash
-    adjustment; REITs are not valued at all (see shared/dcf_rules.py).
+    adjustment; REITs are not valued at all. A base the model cannot discount
+    (negative, or a loss-maker's missing free cash flow) leaves the stock
+    without a value, and not rated: see base_not_rated_reason() in
+    shared/dcf_rules.py.
 
     Returns a dict with method, basis, intrinsic_value, discount_pct,
     valuation_label, rating and rating_reason.
     """
     basis = sector_basis(sector, industry)
-    intrinsic_value = None
-    have_rates = growth_applied_pct is not None and discount_rate_pct is not None
-
     if basis == "earnings":
         method = "ni"
-        if have_rates and ni_m is not None and ni_m > 0:
-            intrinsic_value, _ = calculate_intrinsic_value(
-                ni_m, growth_applied_pct, discount_rate_pct, shares_millions, 0, 0)
-    elif basis == "cash_flow" and have_rates and not dcf_not_applicable:
-        cash_flow_m = fcf_m if method == "fcf" else ocf_m
+        base_m, debt_m, cash_m = ni_m, 0, 0
+    else:
+        base_m = fcf_m if method == "fcf" else ocf_m
+    base_reason = base_not_rated_reason(basis, base_m, negative_earnings)
+
+    intrinsic_value = None
+    have_rates = growth_applied_pct is not None and discount_rate_pct is not None
+    if basis != "not_rated" and have_rates and not base_reason:
         intrinsic_value, _ = calculate_intrinsic_value(
-            cash_flow_m, growth_applied_pct, discount_rate_pct,
+            base_m, growth_applied_pct, discount_rate_pct,
             shares_millions, debt_m, cash_m)
 
     discount_pct, valuation_label = compute_valuation_label(intrinsic_value, current_price)
-    rating, rating_reason = rate_result(basis, intrinsic_value, current_price, industry)
-    if rating_reason == "no_data" and (
-            dcf_not_applicable or (basis == "earnings" and ni_m is not None and ni_m <= 0)):
-        rating_reason = "negative_earnings"
+    rating, rating_reason = rate_result(
+        basis, intrinsic_value, current_price, industry, base_reason)
 
     return {
         "method": method,
@@ -427,7 +429,6 @@ def process_ticker(ticker, index, total, fetch_multiples=True):
     negative_earnings = (
         (ni_cont_ops_m is not None and ni_cont_ops_m < 0)
     )
-    fcf_is_negative = fcf_m is not None and fcf_m < 0
 
     ocf_inflated = (
         ocf_m is not None
@@ -442,8 +443,6 @@ def process_ticker(ticker, index, total, fetch_multiples=True):
         method = "fcf"
     else:
         method = "ocf"
-
-    dcf_not_applicable = negative_earnings and (fcf_m is None or fcf_is_negative)
 
     # ── Growth rate priority ─────────────────────────────────────────────────
     # FinViz 5Y EPS estimate → Yahoo analyst estimate → Yahoo CF history
@@ -469,7 +468,7 @@ def process_ticker(ticker, index, total, fetch_multiples=True):
         shares_millions=shares_millions,
         debt_m=debt_m, cash_m=cash_m,
         current_price=current_price,
-        dcf_not_applicable=dcf_not_applicable,
+        negative_earnings=negative_earnings,
     )
     method = valued["method"]
     intrinsic_value = valued["intrinsic_value"]

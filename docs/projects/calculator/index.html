@@ -978,6 +978,14 @@ function cacheEntryToApiData(ticker, e) {
   const switchReason = e.method === 'fcf'
     ? (negEarnings ? 'negative_earnings' : (ocfInflated ? 'ocf_inflated' : null))
     : null;
+  // Whether the screener rates the stock on its base: base_not_rated_reason()
+  // in shared/dcf_rules.py, which the live API answers from directly.
+  const cashFlowBasis = (e.basis || 'cash_flow') === 'cash_flow';
+  const baseM = e.method === 'fcf' ? e.fcf_m : e.ocf_m;
+  const baseReason = !cashFlowBasis ? (e.basis === 'earnings' && e.ni_ttm_m !== null && e.ni_ttm_m <= 0 ? 'negative_earnings' : null)
+    : negEarnings && (baseM === null || baseM < 0) ? 'negative_earnings'
+    : baseM !== null && baseM < 0 ? 'negative_cash_flow'
+    : null;
   return {
     symbol:               ticker,
     company_name:         e.company_name,
@@ -997,6 +1005,7 @@ function cacheEntryToApiData(ticker, e) {
     switch_reason:        e.basis === 'earnings' ? 'financial_sector' : switchReason,
     negative_earnings:    negEarnings,
     dcf_not_applicable:   negEarnings && (e.fcf_m === null || fcfNeg),
+    base_not_rated_reason: baseReason,
     ocf_to_ni_ratio:      (e.ocf_m && e.ni_ttm_m && e.ni_ttm_m > 0)
                             ? Math.round(e.ocf_m / e.ni_ttm_m * 100) / 100 : null,
     debt_millions:        e.debt_m,
@@ -1200,6 +1209,7 @@ function showVerifyPanel(d, method) {
     if (d.sources.finviz_via_screener) sources.innerHTML += `<span class="source-pill yf">FinViz growth · via screener</span>`;
   }
   if (d.dcf_not_applicable)    sources.innerHTML += `<span class="source-pill" style="background:var(--red-bg);color:var(--red);">⚠ Negative Metrics</span>`;
+  else if (d.base_not_rated_reason === 'negative_cash_flow') sources.innerHTML += `<span class="source-pill" style="background:var(--red-bg);color:var(--red);">⚠ Negative cash flow · not rated by the screener</span>`;
   else if (d.switch_reason === 'negative_earnings') sources.innerHTML += `<span class="source-pill" style="background:var(--red-bg);color:var(--red);">Negative Earnings → FCF</span>`;
   else if (d.switch_reason === 'ocf_inflated')      sources.innerHTML += `<span class="source-pill" style="background:var(--yellow-bg);color:var(--yellow);">OCF Inflated → FCF</span>`;
   else if (d.switch_reason === 'financial_sector')  sources.innerHTML += `<span class="source-pill" style="background:var(--yellow-bg);color:var(--yellow);">Financial → Earnings</span>`;
@@ -1220,6 +1230,25 @@ function showVerifyPanel(d, method) {
           <div style="font-size:14px;font-weight:600;color:var(--red);">Warning: All Earnings Metrics Negative</div>
           <div style="font-size:13px;color:var(--text);margin-top:2px;">
             Net Income from Continuing Operations (${fmtM(d.ni_cont_ops_millions)}) <strong>and</strong> Free Cash Flow (${fmtM(d.fcf_millions)}) are both negative. A DCF model is unlikely to produce a meaningful intrinsic value. You may still calculate — but interpret the result with caution.
+          </div>
+        </div>
+      </div>`;
+  } else if (d.base_not_rated_reason === 'negative_cash_flow') {
+    // The base the rules select is negative. The screener gives such a stock no
+    // value; this page keeps the selection and says so, and leaves the choice of
+    // another base to the visitor.
+    const onFcf = d.recommended_method === 'fcf';
+    const ratio = d.ocf_to_ni_ratio != null ? d.ocf_to_ni_ratio.toFixed(2) : '—';
+    const why = onFcf
+      ? `Operating Cash Flow (${fmtM(d.ocf_millions)}) is <strong>${ratio}×</strong> Net Income from Continuing Operations (${fmtM(d.ni_cont_ops_millions)}), above the 1.5× threshold, so <strong style="color:var(--text-bright);">Free Cash Flow</strong> is the pre-selected base, and it is negative (${fmtM(d.fcf_millions)}).`
+      : `<strong style="color:var(--text-bright);">Operating Cash Flow</strong>, the default base, is negative (${fmtM(d.ocf_millions)}).`;
+    switchBanner = `
+      <div id="negativeBaseBanner" style="grid-column:1/-1;background:var(--red-bg);padding:12px 14px;display:flex;align-items:center;gap:12px;">
+        <span style="font-size:16px;">⚠️</span>
+        <div>
+          <div style="font-size:14px;font-weight:600;color:var(--red);">${onFcf ? 'Free Cash Flow' : 'Operating Cash Flow'} is negative: the screener does not rate this stock</div>
+          <div style="font-size:13px;color:var(--text);margin-top:2px;">
+            ${why} The model would be discounting twenty years of outflows, which is not a value, so the screener leaves the stock unrated instead of moving to a base that gives a number. You can still calculate, or choose another base in the dropdown above; the model comparison under the result shows what each one gives.
           </div>
         </div>
       </div>`;
@@ -1469,7 +1498,10 @@ function calculate() {
   const sym  = { USD:'$', EUR:'€', GBP:'£', HKD:'$', CNY:'¥', JPY:'¥', AUD:'$', CAD:'$' }[curr] || '$';
 
   let verdictClass = 'highlight', verdictText = 'No price', mosW = 0, mosColor = 'var(--tint)';
-  if (discountPct !== null) {
+  if (ivFinal <= 0) {
+    // A price cannot be at a discount or a premium to a value at or below zero.
+    verdictText = 'No value above zero';
+  } else if (discountPct !== null) {
     if (discountPct < 0) {
       verdictClass = 'green';
       verdictText  = `${fmt(Math.abs(discountPct) * 100, 1)}% Undervalued`;
@@ -1493,9 +1525,16 @@ function calculate() {
     else if (ivFinal > lastClose * maxMult)  confidenceWhy = `the value is more than ${Math.round(maxMult)}× the share price`;
     else if (ivFinal < lastClose * minMult)  confidenceWhy = `the value is less than 1/${Math.round(1 / minMult)} of the share price`;
   }
-  const confidenceNote = confidenceWhy
+  // A negative base is not a doubtful value but no value: the screener does not
+  // rate the stock (base_not_rated_reason() in shared/dcf_rules.py).
+  const confidenceText = CF < 0
+    ? `<strong>Not a valuation:</strong> the cash flow being discounted is negative, so this figure is twenty years of outflows, less debt and plus cash. The screener does not rate a stock on a negative base. The comparison below shows what the other models give.`
+    : confidenceWhy
+      ? `<strong>Low confidence:</strong> ${confidenceWhy}. That usually points at the inputs rather than the stock; the screener would flag this result.`
+      : '';
+  const confidenceNote = confidenceText
     ? `<div id="confidenceNote" style="margin:14px auto 0;max-width:420px;padding:8px 12px;background:var(--yellow-bg);color:var(--yellow);font-size:13px;line-height:1.4;">
-         <strong>Low confidence:</strong> ${confidenceWhy}. That usually points at the inputs rather than the stock; the screener would flag this result.
+         ${confidenceText}
        </div>`
     : '';
 

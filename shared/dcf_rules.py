@@ -21,6 +21,18 @@ GROWTH_CAP_PCT = 25.0
 EARNINGS_BASIS_SECTORS = ("Financial Services",)
 NOT_RATED_INDUSTRY_PREFIXES = {"REIT": "reit"}
 
+# The model discounts cash coming in. When the figure it would start from is
+# negative it has only outflows to discount, and the result (twenty years of
+# them, less debt) is not an estimate of anything. Such a stock is not rated.
+# The screener does not move to another base to get a number: the base was
+# chosen for a reason, and the stock page's model comparison already shows
+# what each of the others gives.
+#   - 'negative_earnings': a loss-maker whose free cash flow is negative or
+#     missing too, or a financial company with no profit to discount.
+#   - 'negative_cash_flow': a profitable company whose selected cash flow is
+#     negative. Typically free cash flow at a utility that spends more on its
+#     network than it takes in, or operating cash flow absorbed by inventory.
+
 # A result this far from the market price says more about the inputs than the
 # stock. It is still published, but flagged and kept out of the default ranking.
 PLAUSIBLE_MAX_PRICE_MULTIPLE = 3.0
@@ -52,13 +64,35 @@ def sector_basis(sector, industry=None):
     return "cash_flow"
 
 
-def rate_result(basis, intrinsic_value, price, industry=None):
+def base_not_rated_reason(basis, base_m, negative_earnings=False):
+    """Why the selected base cannot be discounted, or None when it can.
+
+    base_m is the figure the DCF would start from, in millions: net income for
+    a company valued on earnings, otherwise the selected cash flow. Returns
+    'negative_earnings', 'negative_cash_flow' or None. A missing figure is not
+    a reason here; the valuation then fails for want of data.
+    """
+    if basis == "earnings":
+        return "negative_earnings" if base_m is not None and base_m <= 0 else None
+    if basis != "cash_flow":
+        return None
+    if negative_earnings and (base_m is None or base_m < 0):
+        return "negative_earnings"
+    if base_m is not None and base_m < 0:
+        return "negative_cash_flow"
+    return None
+
+
+def rate_result(basis, intrinsic_value, price, industry=None, base_reason=None):
     """Return (rating, reason) for a valuation.
 
     rating is 'rated', 'low_confidence' or 'not_rated'; reason is None when rated.
+    base_reason is base_not_rated_reason()'s answer for the stock.
     """
     if basis == "not_rated":
         return "not_rated", not_rated_reason(industry) or "industry"
+    if base_reason:
+        return "not_rated", base_reason
     if intrinsic_value is None or price is None or price <= 0:
         return "not_rated", "no_data"
     if intrinsic_value <= 0:
