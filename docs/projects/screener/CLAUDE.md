@@ -66,7 +66,7 @@ With the two fields in place, 502 of the 503 stocks in the December 2026 index d
 - **Failure is contained** — an error while computing either field is caught and leaves the record's valuation untouched
 - **Switch** — `python scripts/fetch_sp500.py --no-multiples` leaves the multiples out by hand
 
-Limits: the four cash flow rows share one growth and one discount rate, so they tend to sit above or below the price together, which is why the headline gives each family its own range instead of one median across all seven. "Typical" is a four-year memory, so a company whose multiple has re-rated for good reasons looks expensive or cheap against it. The snapshot carries trailing net income, while the calculator's Net Income base for a non-financial company is the latest fiscal year's, so that one row can differ between the two pages for the same stock (each row states the figure it starts from). A night on which the multiples are not fetched shows the reason, not the previous night's figures.
+Limits: the four cash flow rows share one growth and one discount rate, so they tend to sit above or below the price together, which is why the headline gives each family its own range instead of one median across all seven. "Typical" is a four-year memory, so a company whose multiple has re-rated for good reasons looks expensive or cheap against it. The Net income row starts from one figure on both pages: the snapshot's `ni_ttm_m` and the calculator's Net Income base come from the same getter (`get_net_income_continuing_ops_with_basis()`), trailing net income from continuing operations, so for the same rates the row gives the same value (`tests/test_net_income_base.py`). The calculator reads it at the visit and the snapshot the night before, so the two part for a day when a quarter is reported. That figure is before minority owners' share, and it is the four latest quarters Yahoo has: when Yahoo lacks one, they are not consecutive (the calculator's document, "Net income basis", has the detail). A night on which the multiples are not fetched shows the reason, not the previous night's figures.
 
 ## A negative cash flow base
 
@@ -168,6 +168,7 @@ tests/test_quality_scores.py        # Quality score rules, and the table's sorti
 tests/test_screener_url_state.py    # The screen in the address bar: written, read back, and the stock page's way back
 tests/test_model_comparison.py      # The chart on both pages, run under Node, and a sweep of every snapshot record
 tests/test_multiple_history.py      # Multiples calculation, the API field, the nightly snapshot field and the stop rule
+tests/test_net_income_base.py       # Trailing net income: one getter for the snapshot's ni_ttm_m and the calculator's Net Income base
 ```
 
 ## UI layout (index.html)

@@ -189,8 +189,13 @@ class _FakeFetcher:
     def get_operating_cash_flow(self):
         return 5e9
 
+    net_income = (4e9, "ttm")
+
+    def get_net_income_continuing_ops_with_basis(self):
+        return self.net_income
+
     def get_net_income_continuing_ops_ttm(self):
-        return 4e9
+        return self.net_income[0]
 
     def get_free_cash_flow_with_basis(self):
         return 4.5e9, "ttm"
