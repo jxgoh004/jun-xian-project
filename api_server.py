@@ -130,21 +130,16 @@ def fetch_stock(symbol):
 
     # Cash flow values (in millions)
     ocf_raw          = yf.get_operating_cash_flow()           # TTM Operating Cash Flow
-    ni_cont_ops_raw  = yf.get_net_income_continuing_ops_ttm() # TTM Net Income from Continuing Ops
     fcf_raw, fcf_basis = yf.get_free_cash_flow_with_basis()  # TTM, else latest fiscal year
-
-    # Net income (for the "Discounted Net Income" method) — annual fallback
-    ni_raw = None
-    try:
-        fin = yf.financials
-        if fin is not None and not fin.empty and "Net Income" in fin.index:
-            ni_raw = fin.loc["Net Income"].iloc[0]
-    except Exception:
-        ni_raw = None
+    # Net income from continuing operations: TTM, else latest fiscal year. One
+    # figure serves as the Net Income base of the DCF, the loss test and the
+    # 1.5x operating cash flow test, for every company. It is the figure the
+    # nightly screener stores as ni_ttm_m, so a Net Income value here and on
+    # the screener's stock page starts from the same number.
+    ni_cont_ops_raw, ni_basis = yf.get_net_income_continuing_ops_with_basis()
 
     ocf_m         = to_millions(ocf_raw)          if ocf_raw         not in (None, "N/A") else None
     ni_cont_ops_m = to_millions(ni_cont_ops_raw)  if ni_cont_ops_raw not in (None, "N/A") else None
-    ni_m          = to_millions(ni_raw)            if ni_raw          not in (None, "N/A") else None
     fcf_m         = to_millions(fcf_raw)           if fcf_raw         not in (None, "N/A") else None
 
     # ── Normalized FCF (TTM OCF − average capex over available periods) ──────
@@ -164,10 +159,8 @@ def fetch_stock(symbol):
         ]
 
     # ── Negative earnings detection ───────────────────────────────────────────
-    negative_earnings = (
-        (ni_m is not None and ni_m < 0)
-        or (ni_cont_ops_m is not None and ni_cont_ops_m < 0)
-    )
+    # The screener's test: a loss over the trailing twelve months.
+    negative_earnings = ni_cont_ops_m is not None and ni_cont_ops_m < 0
     fcf_is_negative = fcf_m is not None and fcf_m < 0
 
     # ── OCF inflation detection (OCF > 1.5× NI from Continuing Ops) ──────────
@@ -275,8 +268,11 @@ def fetch_stock(symbol):
 
         # Cash flow inputs (in millions)
         "ocf_millions":         ocf_m,
+        # The Net Income base and the figure the method rules test are one
+        # number under two names (see above).
         "ni_cont_ops_millions": ni_cont_ops_m,
-        "ni_millions":          ni_m,
+        "ni_millions":          ni_cont_ops_m,
+        "ni_basis":             ni_basis if ni_cont_ops_m is not None else None,  # "ttm" | "annual"
         "fcf_millions":         fcf_m,
         "fcf_basis":            fcf_basis if fcf_m is not None else None,  # "ttm" | "annual"
         "normalized_fcf_millions": normalized_fcf_m,

@@ -13,8 +13,8 @@ Jun Xian built this to show how finance domain knowledge can be encoded into a p
 2. **Method auto-selection** — the calculator picks the most appropriate cash flow base:
    - Operating Cash Flow (OCF) by default
    - Free Cash Flow (FCF) when earnings are negative or OCF > 1.5× Net Income
-   - Net Income and Normalized FCF are available as manual alternatives
-   - **Financial companies** (sector Financial Services): Net Income is pre-selected, using trailing net income from continuing operations, and Total Debt and Cash are set to 0 — the screener's treatment, decided by `sector_basis()` in `shared/dcf_rules.py` and returned by the API as `basis: "earnings"`. **REITs** come back as `basis: "not_rated"` and the page shows a caution
+   - Net Income and Normalized FCF are available as manual alternatives. Net Income is trailing twelve months, like the other bases (see "Net income basis" below)
+   - **Financial companies** (sector Financial Services): Net Income is pre-selected, and Total Debt and Cash are set to 0 — the screener's treatment, decided by `sector_basis()` in `shared/dcf_rules.py` and returned by the API as `basis: "earnings"`. **REITs** come back as `basis: "not_rated"` and the page shows a caution
    - **A negative pre-selected base** — the selection is not changed to find a positive figure. When the selected cash flow is negative for a profitable company (free cash flow at a utility, operating cash flow absorbed by inventory), the API returns `base_not_rated_reason: "negative_cash_flow"` from `base_not_rated_reason()` in `shared/dcf_rules.py`, the rule that leaves the stock not rated in the screener. The page shows a warning naming the figure and why that base was selected; the visitor can still calculate or pick another base
    This mirrors how an analyst would manually decide which line to discount.
 
@@ -62,6 +62,24 @@ Statements are in the company's reporting currency (`currency`); the share price
 
 `fcf_millions` is trailing twelve months (last four quarters of Yahoo's Free Cash Flow row, or OCF − capex), matching OCF. It falls back to the latest fiscal year for companies without four quarterly periods inside a year (half-yearly filers); `fcf_basis` is `"ttm"` or `"annual"` and the verify panel labels it accordingly. The nightly screener uses the same getter.
 
+## Net income basis
+
+`ni_millions`, the Net Income base, is net income from continuing operations over the trailing twelve months, for every company. It is the figure the loss test and the 1.5× operating cash flow test already used (`ni_cont_ops_millions`, the same number under its older name) and the one the nightly screener stores as `ni_ttm_m`, so the model comparison chart's Net income row starts from the same figure here and on the screener's stock page. Both read `YahooFinanceFetcher.get_net_income_continuing_ops_with_basis()`.
+
+Until December 2026 the base was the latest fiscal year's net income for every company outside the financial sector, while operating and free cash flow beside it were trailing. A fiscal year can be nine months old: on 6 December 2026 Microsoft's row read $656 a share from $133.75B here and $700 from $142.63B on the stock page, and Nvidia's fiscal-year figure was 38% below its trailing one. One period for every row means the rows differ because the bases differ, not because their dates do. The loss test follows: a loss in the last fiscal year that has since turned to profit no longer moves the selection to free cash flow, which is the screener's rule.
+
+How the figure is read:
+
+- **Four latest quarters** of the cash flow statement's opening line (Yahoo's "Net Income From Continuing Operations"). `ni_basis` is `"ttm"`
+- **Before minority owners' share** — that line is the whole group's profit. For Verizon in December 2026 it was $16.86B against $16.42B attributable to shareholders
+- **Not profit before tax** — under IFRS a cash flow statement may open with pretax profit, which Yahoo files under the same name (TSMC, AstraZeneca, Sony). When the line equals the income statement's pretax income for the same quarters, the income statement's net income from continuing operations is used instead (`_after_tax()`)
+- **Half-yearly filers** — when the periods on record are half-years, the figure is the latest fiscal year's net income and `ni_basis` is `"annual"`; the verify panel then labels it "Net Income (last fiscal year)", as it does for free cash flow. Annualising or summing half-years would count two years
+- **A recent listing** with fewer than four quarters has what there is annualised
+
+The screener's figure did not move with this: on 18 December 2026 the getter returned the same number as the one it replaced for all 503 stocks in the index. The two guards above matter for companies outside it.
+
+Limits: when Yahoo lacks a recent quarter, the four latest quarters it has are not consecutive, so the figure is four quarters but not exactly the last twelve months; operating cash flow is summed the same way, while free cash flow falls back to the fiscal year in that case. When Yahoo throttles the quarterly statements the figure falls back to the fiscal year and the label says so. The offline fallback carries the snapshot's figure without its period and labels it TTM.
+
 ## Growth inputs
 
 Typing a Years 1–5 rate sets Years 6–10 to half of it, until the user types their own Years 6–10 figure. A new fetch or the cap toggle restores the link.
@@ -86,6 +104,7 @@ shared/fetchers/yahoo_finance.py    # Pulls financials, beta, share count, analy
 tests/test_multiple_history.py      # Multiples calculation, the API field and the nightly snapshot field
 tests/test_model_comparison.py      # The chart on both pages, run under Node
 tests/test_dcf_consistency.py       # The Python and JavaScript DCF agree
+tests/test_net_income_base.py       # The Net Income base: one trailing figure from Yahoo's statements to the row on both pages
 ```
 
 ## UI layout
