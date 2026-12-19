@@ -313,12 +313,26 @@ class YahooFinanceFetcher:
         """Get current operating cash flow - prioritizes TTM over annual data"""
         return self.get_operating_cash_flow_ttm()
 
-    def get_net_income_continuing_ops_ttm(self):
-        """Get TTM Net Income from Continuing Operations using quarterly cash flow data"""
+    def get_net_income_continuing_ops_with_basis(self):
+        """(net income from continuing operations, "ttm" | "annual"); 'N/A' when unavailable.
+
+        The one net income figure the models use: the Net Income base of the
+        DCF on both pages, the loss test and the 1.5x operating cash flow test.
+        Trailing twelve months, so it covers the same period as operating and
+        free cash flow: the four latest quarters of the cash flow statement's
+        opening line, which is before minority owners' share is taken out. A
+        company with fewer than four quarters on record (a recent listing) has
+        what there is annualised.
+
+        Falls back to the latest fiscal year's net income when the periods on
+        record are half-years: annualising or summing those would count two
+        years.
+        """
         if self.quarterly_cashflow is None:
             self.fetch_all_data()
 
-        if self.quarterly_cashflow is not None and not self.quarterly_cashflow.empty:
+        frame = self.quarterly_cashflow
+        if isinstance(frame, pd.DataFrame) and not frame.empty:
             ni_rows = [
                 'Net Income From Continuing Operations',
                 'Net Income Continuing Operations',
@@ -326,17 +340,22 @@ class YahooFinanceFetcher:
                 'Net Income',
             ]
             for row_name in ni_rows:
-                if row_name in self.quarterly_cashflow.index:
-                    values = self.quarterly_cashflow.loc[row_name].dropna()
-                    if len(values) >= 4:
-                        return values.iloc[:4].sum()
-                    elif len(values) > 0:
-                        return values.mean() * 4
+                if row_name not in frame.index:
+                    continue
+                values = frame.loc[row_name].dropna()
+                if len(values) == 0:
+                    continue
+                if self._half_yearly(values):
+                    break
+                quarters = self._after_tax(values.iloc[:4])
+                if len(quarters) >= 4:
+                    return quarters.sum(), "ttm"
+                return quarters.mean() * 4, "ttm"
 
-        # Fallback: annual income statement
+        # Latest fiscal year, from the annual income statement
         if self.financials is None:
             self.fetch_all_data()
-        if self.financials is not None and not self.financials.empty:
+        if isinstance(self.financials, pd.DataFrame) and not self.financials.empty:
             ni_rows = [
                 'Net Income From Continuing Operations',
                 'Net Income Continuing Operations',
@@ -344,9 +363,59 @@ class YahooFinanceFetcher:
             ]
             for row_name in ni_rows:
                 if row_name in self.financials.index:
-                    return self.financials.loc[row_name].iloc[0]
+                    return self.financials.loc[row_name].iloc[0], "annual"
 
-        return 'N/A'
+        return 'N/A', "annual"
+
+    @staticmethod
+    def _half_yearly(values):
+        """True when the latest periods on record are half-years, not quarters.
+
+        Yahoo sometimes lacks one quarter, which leaves a six-month gap beside
+        three-month ones; a company that reports twice a year has no two
+        periods closer than five months.
+        """
+        try:
+            gaps = [abs((later - earlier).days)
+                    for later, earlier in zip(values.index[:3], values.index[1:4])]
+        except Exception:
+            return False
+        return bool(gaps) and min(gaps) > 150
+
+    def _after_tax(self, quarters):
+        """The cash flow statement's net income line, made after tax where it is not.
+
+        Under IFRS a cash flow statement may open with profit before tax, and
+        Yahoo files that under the same name (TSMC, AstraZeneca, Sony). When
+        the line matches the income statement's pretax income for the same
+        quarters, the income statement's net income from continuing operations
+        is returned in its place.
+        """
+        try:
+            income = self.ticker.quarterly_financials
+        except Exception:
+            return quarters
+        if not isinstance(income, pd.DataFrame) or income.empty:
+            return quarters
+
+        def same_quarters(row_name):
+            if row_name not in income.index:
+                return None
+            row = income.loc[row_name].reindex(quarters.index)
+            return None if row.isna().any() else row
+
+        pretax = same_quarters('Pretax Income')
+        net = same_quarters('Net Income Continuous Operations')
+        if pretax is None or net is None:
+            return quarters
+        close = lambda a, b: abs(a - b) <= 0.001 * max(abs(a), abs(b), 1.0)
+        if close(quarters.sum(), pretax.sum()) and not close(net.sum(), pretax.sum()):
+            return net
+        return quarters
+
+    def get_net_income_continuing_ops_ttm(self):
+        """Net income from continuing operations: trailing twelve months, else the latest fiscal year."""
+        return self.get_net_income_continuing_ops_with_basis()[0]
 
     def get_total_debt_quarterly(self):
         """Get total debt as Current Debt + Long Term Debt from most recent quarterly balance sheet"""
