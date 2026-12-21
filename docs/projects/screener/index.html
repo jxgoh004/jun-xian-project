@@ -288,6 +288,11 @@
       min-width: 62px;
       text-align: right;
     }
+    /* A table cannot reorder its columns, so the Discount % column is in the
+       markup twice and one is shown: .col-disc-wide in its place after Intrinsic
+       Value, and .col-disc-phone beside the company at phone widths, where the
+       column the list is ranked by would otherwise start off screen. */
+    .col-disc-phone { display: none; }
 
     /* Quality columns: the six scores take the place of the valuation columns.
        Each cell is a bar on the 0-10 scale and the score. Every track is the same
@@ -479,7 +484,7 @@
     }
     .sector-strip button .nm { font-size: 11px; font-weight: 600; line-height: 1.15; }
     .sector-strip button .md { font-size: 17px; font-weight: 500; line-height: 1; letter-spacing: -.02em; font-variant-numeric: tabular-nums; }
-    .sector-strip button .md small { display: block; font-size: 10.5px; font-weight: 500; letter-spacing: 0; opacity: .8; margin-top: 4px; }
+    .sector-strip button .md small { display: block; font-size: 11px; font-weight: 500; letter-spacing: 0; opacity: .8; margin-top: 4px; }
     .sector-strip button.hm-u3, .sector-strip button.hm-o3 { color: #fcfcfd; }
     .sector-strip button[aria-pressed="true"] { box-shadow: inset 0 0 0 2.5px var(--ink); }
     .sector-strip button:hover { box-shadow: inset 0 0 0 1.5px var(--ink); }
@@ -682,7 +687,11 @@
       .table-scroll { margin-bottom: 24px; }
       .screener-table { font-size: 13px; }
       .screener-table td, .screener-table thead th { padding-left: 10px; padding-right: 10px; }
-      .td-company { max-width: 150px; }
+      /* Ticker, company and Discount % make the first screen; the rest scrolls sideways.
+         The company gives up width below 375px so the three still fit at 320px. */
+      .screener-table.cols-valuation .col-disc-phone { display: table-cell; }
+      .col-disc-wide { display: none; }
+      .td-company { max-width: min(150px, calc(100vw - 2 * var(--margin) - 186px)); }
       .td-discount { min-width: 0; }
       .disc-track { display: none; }
       .disc-num { min-width: 0; }
@@ -792,9 +801,11 @@
           <th data-col="ticker">Ticker</th>
           <th data-col="company_name">Company</th>
           <th data-col="sector" class="col-sector">Sector</th>
+          <!-- Discount % at phone widths (see .col-disc-phone); its place on wider screens is after Intrinsic Value -->
+          <th data-col="discount_pct" class="col-v col-disc-phone">Discount %</th>
           <th data-col="current_price" class="col-v">Price</th>
           <th data-col="intrinsic_value" class="col-v">Intrinsic Value</th>
-          <th data-col="discount_pct" class="col-v">Discount %</th>
+          <th data-col="discount_pct" class="col-v col-disc-wide">Discount %</th>
           <th data-col="method" class="col-v col-method">Basis</th>
           <th data-col="valuation_label" class="col-v">Valuation</th>
           <th data-col="moat" class="col-v col-moat">Moat</th>
@@ -1043,6 +1054,32 @@
     // ---------------------------------------------------------------------------
     // Render table
     // ---------------------------------------------------------------------------
+    // The Discount % cell. A row carries it twice, because a table cannot reorder
+    // its columns: `place` is 'col-disc-wide' after Intrinsic Value, or
+    // 'col-disc-phone' beside the company, and CSS shows the one for the screen.
+    function discountCell(stock, place) {
+      var td = document.createElement('td');
+      td.className = 'td-number td-discount ' + place;
+      if (stock.discount_pct === null || stock.discount_pct === undefined) {
+        td.textContent = fmtDiscount(stock.discount_pct);
+        return td;
+      }
+      // Presentation only: bar (teal = below intrinsic value, hatched = above) + the same figure
+      var discBar = document.createElement('div');
+      discBar.className = 'disc-bar' + (stock.discount_pct < 0 ? ' over' : '');
+      var discTrack = document.createElement('span');
+      discTrack.className = 'disc-track';
+      discTrack.setAttribute('aria-hidden', 'true');
+      discTrack.style.setProperty('--w', Math.min(100, Math.abs(Number(stock.discount_pct))) + '%');
+      var discNum = document.createElement('span');
+      discNum.className = 'disc-num';
+      discNum.textContent = fmtDiscount(stock.discount_pct);
+      discBar.appendChild(discTrack);
+      discBar.appendChild(discNum);
+      td.appendChild(discBar);
+      return td;
+    }
+
     function renderTable() {
       var rows = getFiltered();
       var tbody = document.getElementById('table-body');
@@ -1083,6 +1120,9 @@
           return;
         }
 
+        // Discount %, where phones show it (CSS hides this one on wider screens)
+        tr.appendChild(discountCell(stock, 'col-disc-phone'));
+
         // Current Price
         var tdPrice = document.createElement('td');
         tdPrice.className = 'td-number';
@@ -1095,27 +1135,8 @@
         tdIV.textContent = fmtPrice(stock.intrinsic_value);
         tr.appendChild(tdIV);
 
-        // Discount %
-        var tdDiscount = document.createElement('td');
-        tdDiscount.className = 'td-number td-discount';
-        if (stock.discount_pct === null || stock.discount_pct === undefined) {
-          tdDiscount.textContent = fmtDiscount(stock.discount_pct);
-        } else {
-          // Presentation only: bar (teal = below intrinsic value, hatched = above) + the same figure
-          var discBar = document.createElement('div');
-          discBar.className = 'disc-bar' + (stock.discount_pct < 0 ? ' over' : '');
-          var discTrack = document.createElement('span');
-          discTrack.className = 'disc-track';
-          discTrack.setAttribute('aria-hidden', 'true');
-          discTrack.style.setProperty('--w', Math.min(100, Math.abs(Number(stock.discount_pct))) + '%');
-          var discNum = document.createElement('span');
-          discNum.className = 'disc-num';
-          discNum.textContent = fmtDiscount(stock.discount_pct);
-          discBar.appendChild(discTrack);
-          discBar.appendChild(discNum);
-          tdDiscount.appendChild(discBar);
-        }
-        tr.appendChild(tdDiscount);
+        // Discount %, in its place on wider screens (CSS hides this one on phones)
+        tr.appendChild(discountCell(stock, 'col-disc-wide'));
 
         // Method
         var tdMethod = document.createElement('td');

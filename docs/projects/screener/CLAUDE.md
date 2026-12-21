@@ -226,6 +226,8 @@ docs/shared/
 shared/fetchers/yahoo_finance.py    # market_multiples(): the snapshot's and the live API's `multiples` field
 tests/test_quality_scores.py        # Quality score rules, and the table's sorting and chips, run under Node
 tests/test_screener_url_state.py    # The screen in the address bar: written, read back, and the stock page's way back
+tests/test_screener_phone_columns.py # Discount % on the first phone screen: the column's two copies stay in step
+tests/test_reduced_motion.py        # Reduced motion on every page: the stylesheets, and the ring, radar and count-up run under Node
 tests/test_model_comparison.py      # The chart on both pages, run under Node, and a sweep of every snapshot record
 tests/test_multiple_history.py      # Multiples calculation, the API field, the nightly snapshot field and the stop rule
 tests/test_net_income_base.py       # Trailing net income: one getter for the snapshot's ni_ttm_m and the calculator's Net Income base
@@ -240,6 +242,7 @@ tests/test_trailing_figures.py      # One rule for the three bases when Yahoo la
 - **Sector strip** — a row of blocks above the table, one per sector, ranked by the median discount of its rated stocks and coloured on the heat map's scale (no figure when fewer than five are rated). Clicking a block filters the table to that sector. An "Open the heat map" button ends the row; on phones the strip scrolls sideways and the button sits on its own line
 - **Heat map view** — opened from the sector strip ("Back to table" returns); it swaps the table for a treemap of every stock, grouped by sector and coloured by discount to intrinsic value (seven steps from deep red to deep green; hatched = low confidence, blank = not rated). Each sector header shows the median discount of its rated stocks (hidden when fewer than five are rated) and zooms to that sector when clicked. Cells can be sized by market cap or equally, link to the stock page, and show a tooltip on hover or focus. `index.html?view=map` opens straight on the map (one of the address parameters above). The treemap layout (`squarify`) is hand-written — no charting library
 - **Results table** — each row shows ticker, company, sector, current price, intrinsic value, discount %, valuation label (Undervalued / Fair / Overvalued / Highly Overvalued), and key ratios; with the columns switched, the six quality scores take the place of the valuation columns
+- **Phones** — at 640px and narrower the Sector, Basis and Moat columns are dropped and the table scrolls sideways. Discount % is shown beside the company there, so the first screen is Ticker, Company and Discount %, the column the list is ranked by; Price, Intrinsic Value and Valuation follow by scrolling. A table cannot reorder its columns, so the column is in the markup twice (`.col-disc-phone` before Price, `.col-disc-wide` after Intrinsic Value), each row's two cells come from `discountCell()`, and CSS shows one of them at any width
 - Clicking a row navigates to `stock.html?ticker=<SYMBOL>`; its "← Screener" link comes back to the same screen — see "The screen in the address bar" above
 
 ## Design notes
@@ -247,4 +250,5 @@ tests/test_trailing_figures.py      # One rule for the three bases when Yahoo la
 - The screener is a **read-only, static page** — all filtering and sorting is done client-side in JS against the loaded JSON. No backend call needed
 - The batch script is run periodically (nightly via GitHub Actions or manually) to keep the snapshot fresh
 - Valuation labels are derived from the discount percentage: heavily negative means overvalued; positive means the model sees upside
+- A visitor whose system asks for reduced motion gets the stock page's radar and moat ring drawn finished and no fade-ins or transitions. The table page has no CSS motion to turn off
 - Shares the site-wide light neutral theme (`#edece7` ground, Host Grotesk, square corners, ink buttons); teal `#0d5c63` appears only in data marks, and green/red/yellow only where they carry valuation meaning

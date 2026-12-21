@@ -90,12 +90,12 @@
     }
     .nav-logo-mark {
       width: 28px; height: 28px;
-      background: var(--surface2);
+      background: var(--ink);
       display: grid;
       place-items: center;
-      font-size: 14px;
       flex-shrink: 0;
     }
+    .nav-logo-mark svg { display: block; width: 16px; height: 16px; }
     .nav-divider { display: none; }
     .nav-section { font-size: 14px; color: var(--text-dim); white-space: nowrap; }
     .nav-ticker-label {
@@ -134,7 +134,10 @@
     .anim-2 { animation-delay: .12s; }
     .anim-3 { animation-delay: .19s; }
     .anim-4 { animation-delay: .26s; }
-    @media (prefers-reduced-motion: reduce) { .anim { animation: none; } }
+    @media (prefers-reduced-motion: reduce) {
+      html { scroll-behavior: auto; }
+      *, *::before, *::after { transition: none !important; animation: none !important; }
+    }
 
     /* ── Hero ── */
     .hero {
@@ -465,7 +468,7 @@
     }
     @media (max-width: 640px) { .criterion-body-inner { grid-template-columns: 1fr; } }
 
-    .evidence-col h4, .risks-col h4 {
+    .evidence-col h3, .risks-col h3 {
       font-size: 12px;
       font-weight: 600;
       text-transform: uppercase;
@@ -615,6 +618,10 @@
       .page-footer { margin-top: 36px; }
       #empty-state, #error-state { margin-top: 24px; padding: 28px 20px; }
     }
+    /* Under 375px the mark, the ticker and the way back fill the bar; the name gives way */
+    @media (max-width: 374px) {
+      .nav-logo-name { display: none; }
+    }
 
     /* ── Accessibility ── */
     .sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0,0,0,0); white-space: nowrap; border: 0; }
@@ -625,8 +632,10 @@
 
   <nav class="top-nav" aria-label="Page navigation">
     <div class="nav-logo">
-      <div class="nav-logo-mark" aria-hidden="true">🏰</div>
-      Moat Intelligence
+      <div class="nav-logo-mark" aria-hidden="true">
+        <svg viewBox="0 0 18 18" xmlns="http://www.w3.org/2000/svg"><path d="M3 15V4.5h2.6v2.3h2.1V4.5h2.6v2.3h2.1V4.5H15V15h-4.5v-3.5a1.5 1.5 0 0 0-3 0V15z" fill="white"/></svg>
+      </div>
+      <span class="nav-logo-name">Moat Intelligence</span>
     </div>
     <div class="nav-divider" aria-hidden="true"></div>
     <span class="nav-section">S&amp;P 500 Analysis</span>
@@ -695,7 +704,7 @@
         <div class="panel">
           <div class="panel-header">
             <div class="panel-header-dot"></div>
-            <span class="panel-header-title">Moat Radar</span>
+            <h2 class="panel-header-title">Moat Radar</h2>
           </div>
           <div class="panel-body">
             <canvas id="radar-canvas" width="280" height="280" aria-label="Moat radar chart showing scores across 5 dimensions"></canvas>
@@ -705,7 +714,7 @@
         <div class="panel">
           <div class="panel-header">
             <div class="panel-header-dot"></div>
-            <span class="panel-header-title">Criterion Breakdown</span>
+            <h2 class="panel-header-title">Criterion Breakdown</h2>
           </div>
           <div class="panel-body">
             <div class="score-rows" id="score-rows"></div>
@@ -716,13 +725,13 @@
       <!-- How the rating was reached (methodology 2+ records only) -->
       <section class="panel anim anim-2" id="basis-section" style="display:none; margin-bottom:12px;" aria-label="How the rating was reached">
         <div class="panel-header">
-          <span class="panel-header-title">How this rating was reached</span>
+          <h2 class="panel-header-title">How this rating was reached</h2>
         </div>
         <div class="panel-body">
           <p class="hero-implication" id="basis-summary" style="margin-bottom:20px;"></p>
           <div class="criterion-body-inner" style="padding:0; background:transparent;">
-            <div class="evidence-col"><h4 id="basis-fin-title">Financial evidence</h4><ul class="ev-list" id="basis-fin"></ul></div>
-            <div class="risks-col"><h4>Bear case</h4><ul class="rk-list" id="basis-bear"></ul></div>
+            <div class="evidence-col"><h3 id="basis-fin-title">Financial evidence</h3><ul class="ev-list" id="basis-fin"></ul></div>
+            <div class="risks-col"><h3>Bear case</h3><ul class="rk-list" id="basis-bear"></ul></div>
           </div>
         </div>
       </section>
@@ -800,6 +809,11 @@
       return String(str).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
     }
 
+    // A visitor whose system asks for less motion gets each drawing finished at once
+    function reducedMotion() {
+      return !!(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches);
+    }
+
     // ── Verdict ring (SVG arc on Canvas) ───────────────────────────────────────
     function drawVerdictRing(canvas, score, color) {
       var dpr = window.devicePixelRatio || 1;
@@ -831,7 +845,7 @@
 
       function draw(timestamp) {
         if (!startTime) startTime = timestamp;
-        var t = Math.min((timestamp - startTime) / duration, 1);
+        var t = reducedMotion() ? 1 : Math.min((timestamp - startTime) / duration, 1);
         current = ease(t) * target;
 
         ctx.clearRect(0, 0, size, size);
@@ -911,7 +925,7 @@
 
       function draw(ts) {
         if (!startTime) startTime = ts;
-        var t = ease(Math.min((ts - startTime) / duration, 1));
+        var t = reducedMotion() ? 1 : ease(Math.min((ts - startTime) / duration, 1));
 
         // Clear & redraw rings/axes (already above, but need to redraw on each frame)
         ctx.clearRect(0, 0, size, size);
@@ -1035,7 +1049,8 @@
     // ── Criterion cards ─────────────────────────────────────────────────────────
     function renderCriteria(criteria) {
       var section = document.getElementById('criteria-section');
-      section.innerHTML = '';
+      // A heading for screen readers, so each card's Evidence and Risks have a parent level
+      section.innerHTML = '<h2 class="sr-only">Criterion details</h2>';
       CRITERION_ORDER.forEach(function(key, idx) {
         var c = criteria[key] || {};
         var score    = c.score    != null ? c.score : 0;
@@ -1084,13 +1099,13 @@
         var inner = document.createElement('div');
         inner.className = 'criterion-body-inner';
 
-        var evHtml = '<div class="evidence-col"><h4>Evidence</h4><ul class="ev-list">';
+        var evHtml = '<div class="evidence-col"><h3>Evidence</h3><ul class="ev-list">';
         if (evidence.length) {
           evidence.forEach(function(e) { evHtml += '<li>' + escHtml(e) + '</li>'; });
         } else { evHtml += '<li style="color:#444443">No evidence recorded.</li>'; }
         evHtml += '</ul></div>';
 
-        var rkHtml = '<div class="risks-col"><h4>Risks</h4><ul class="rk-list">';
+        var rkHtml = '<div class="risks-col"><h3>Risks</h3><ul class="rk-list">';
         if (risks.length) {
           risks.forEach(function(r) { rkHtml += '<li>' + escHtml(r) + '</li>'; });
         } else { rkHtml += '<li style="color:#444443">No risks recorded.</li>'; }

@@ -120,6 +120,7 @@ tests/test_model_comparison.py      # The chart on both pages, run under Node
 tests/test_dcf_consistency.py       # The Python and JavaScript DCF agree
 tests/test_net_income_base.py       # The Net Income base: one trailing figure from Yahoo's statements to the row on both pages
 tests/test_trailing_figures.py      # One rule for the three bases when Yahoo lacks a quarter, and the period each figure is labelled with
+tests/test_reduced_motion.py        # Reduced motion: the headline figure is not counted up, and CSS motion is off
 ```
 
 ## UI layout
@@ -128,10 +129,12 @@ tests/test_trailing_figures.py      # One rule for the three bases when Yahoo la
 - **Left column** — editable input fields (cash flow, growth rates, discount rate, shares, debt, cash)
 - **Right column** — results: intrinsic value, model comparison chart, margin of safety, 20-year cash flow table, source data verification panel
 - **Server status badge** — shows whether the live Render backend is reachable; inputs can still be entered manually if offline
+- **Narrow phones** — under 375px the header drops its mark and the two top result cards stack, so nothing runs past the screen's edge at 320px
 
 ## Design choices worth noting
 
 - All fields are editable after auto-fill — the calculator is a starting point, not a black box
+- The headline value counts up to its figure. A visitor whose system asks for reduced motion gets the figure at once, with no fade-ins or transitions
 - Growth rate is capped at 25% by default (toggle to "Actual" to remove the cap) to prevent model blow-up on high-growth outliers. The cap is defined once in `shared/dcf_rules.py`; the page reads it from the nightly snapshot's `model.growth_cap_pct` and the API's `growth_cap_pct`, and the hint under the field shows the source figure whenever the cap applied. The screener applies the same cap, so both tools give the same value for a ticker
 - A result that is negative, more than 3× the price or under 1/3 of it gets a "Low confidence" note beside the value — the same range the screener uses to keep results out of its default ranking (`model` in the API response and the snapshot)
 - A result calculated from a negative cash flow is labelled "Not a valuation" instead: it is twenty years of outflows less debt, and the screener does not rate a stock on such a base. The comparison chart draws no value on a negative base, the active row included. A value at or below zero shows "No value above zero" where the discount or premium would be, because a price cannot be at a discount to it

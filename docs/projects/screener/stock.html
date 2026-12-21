@@ -4,6 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Stock Overview</title>
+  <meta name="description" content="Stock overview from the S&amp;P 500 DCF screener: intrinsic value against the share price, seven valuation models compared, six quality scores and a financial snapshot." />
   <meta name="theme-color" content="#edece7" />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
@@ -93,9 +94,9 @@
       border-radius: 0;
       display: grid;
       place-items: center;
-      font-size: 13px;
       flex-shrink: 0;
     }
+    .nav-logo-mark svg { display: block; width: 15px; height: 15px; }
     .nav-divider { width: 1.5px; height: 18px; background: var(--border); margin: 0 2px; }
     .nav-section { font-size: 14px; font-weight: 500; color: var(--text-dim); white-space: nowrap; }
     .nav-ticker-label {
@@ -139,6 +140,10 @@
     .anim-4 { animation-delay: .26s; }
     .anim-5 { animation-delay: .33s; }
     .anim-6 { animation-delay: .40s; }
+    @media (prefers-reduced-motion: reduce) {
+      html { scroll-behavior: auto; }
+      *, *::before, *::after { transition: none !important; animation: none !important; }
+    }
 
     /* ── Hero ── */
     .hero {
@@ -600,7 +605,7 @@
       gap: 2px;
     }
     .moat-verdict-label {
-      font-size: 9px; font-weight: 600;
+      font-size: 11px; font-weight: 600;
       letter-spacing: .06em; text-transform: uppercase;
       color: var(--text-dim);
     }
@@ -741,14 +746,23 @@
       .page-footer { margin-top: 28px; }
       .btn-calc { width: 100%; }
     }
+    /* Under 375px the mark, the ticker and the way back fill the bar; the name gives way */
+    @media (max-width: 374px) {
+      .nav-logo-name { display: none; }
+    }
 </style>
 </head>
 <body>
 
   <nav class="top-nav" aria-label="Page navigation">
     <div class="nav-logo">
-      <div class="nav-logo-mark" aria-hidden="true">📈</div>
-      True Value Finder
+      <div class="nav-logo-mark" aria-hidden="true">
+        <svg viewBox="0 0 18 18" fill="none" xmlns="http://www.w3.org/2000/svg">
+          <polyline points="2,14 6,9 10,11 16,3" stroke="white" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+          <circle cx="16" cy="3" r="2" fill="white"/>
+        </svg>
+      </div>
+      <span class="nav-logo-name">True Value Finder</span>
     </div>
     <div class="nav-divider" aria-hidden="true"></div>
     <span class="nav-section">Stock Overview</span>
@@ -782,7 +796,7 @@
           <div class="hero-right">
             <div class="chart-container" id="tv-chart">
               <div class="chart-fallback" id="chart-fallback">
-                <span style="font-size:24px">📊</span>
+                <svg class="chart-glyph" width="24" height="24" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20v-9h4v9zM10 20V4h4v16zM16 20v-6h4v6z" fill="currentColor"/></svg>
                 <span>Loading chart…</span>
               </div>
             </div>
@@ -1041,6 +1055,11 @@
       return '#0d5c63';
     }
 
+    // A visitor whose system asks for less motion gets each drawing finished at once
+    function reducedMotion() {
+      return !!(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches);
+    }
+
     // ── Radar chart (6-axis) ─────────────────────────────────────────────────
     // The six scores and the parts behind them come from quality.js (Quality.score),
     // in this order.
@@ -1078,7 +1097,7 @@
 
       function draw(ts) {
         if (!startTime) startTime = ts;
-        var t = ease(Math.min((ts - startTime) / duration, 1));
+        var t = reducedMotion() ? 1 : ease(Math.min((ts - startTime) / duration, 1));
 
         ctx.clearRect(0, 0, size, size);
 
@@ -1201,7 +1220,7 @@
 
       function draw(timestamp) {
         if (!startTime) startTime = timestamp;
-        var t = Math.min((timestamp - startTime) / duration, 1);
+        var t = reducedMotion() ? 1 : Math.min((timestamp - startTime) / duration, 1);
         var current = ease(t) * target;
 
         ctx.clearRect(0, 0, size, size);
@@ -1684,7 +1703,7 @@
       script.onerror = function() {
         outer.innerHTML =
           '<div class="chart-fallback">' +
-          '<span style="font-size:24px">📊</span>' +
+          '<svg class="chart-glyph" width="24" height="24" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20v-9h4v9zM10 20V4h4v16zM16 20v-6h4v6z" fill="currentColor"/></svg>' +
           '<span>Chart unavailable offline</span>' +
           '</div>';
       };

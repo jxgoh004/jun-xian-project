@@ -143,7 +143,10 @@
     .anim-3 { animation-delay: .19s; }
     .anim-4 { animation-delay: .26s; }
     .anim-5 { animation-delay: .33s; }
-    @media (prefers-reduced-motion: reduce) { .anim { animation: none; } }
+    @media (prefers-reduced-motion: reduce) {
+      html { scroll-behavior: auto; }
+      *, *::before, *::after { transition: none !important; animation: none !important; }
+    }
 
     /* Hero */
     .hero {
@@ -534,7 +537,7 @@
 
   <nav class="top-nav" aria-label="Page navigation">
     <div class="nav-logo">
-      <div class="nav-logo-mark" aria-hidden="true">📈</div>
+      <div class="nav-logo-mark" aria-hidden="true"></div>
       Goh Jun Xian
     </div>
     <div class="nav-divider" aria-hidden="true"></div>
@@ -579,14 +582,14 @@
 
       <!-- Annotated PNG hero (LCP candidate) -->
       <figure class="annotated-hero anim anim-2" id="annotated-hero-fig">
-        <img id="annotated-img" src="" loading="eager" fetchpriority="high" decoding="async" width="1000" height="600" alt="Annotated 5-bar inside bar spring detection">
+        <img id="annotated-img" src="data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7" loading="eager" fetchpriority="high" decoding="async" width="1000" height="600" alt="Annotated 5-bar inside bar spring detection">
         <figcaption id="annotated-caption">Algorithmic 5-bar bbox</figcaption>
       </figure>
 
       <!-- TradingView live chart -->
       <div id="tv-chart" class="anim anim-3" aria-label="Live price chart">
         <div class="chart-fallback">
-          <span style="font-size:24px">📊</span>
+          <svg class="chart-glyph" width="24" height="24" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20v-9h4v9zM10 20V4h4v16zM16 20v-6h4v6z" fill="currentColor"/></svg>
           <span>Loading chart…</span>
         </div>
       </div>
@@ -793,7 +796,7 @@
       script.onerror = function () {
         outer.innerHTML =
           '<div class="chart-fallback">' +
-          '<span style="font-size:24px">📊</span>' +
+          '<svg class="chart-glyph" width="24" height="24" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20v-9h4v9zM10 20V4h4v16zM16 20v-6h4v6z" fill="currentColor"/></svg>' +
           '<span>Live chart unavailable offline.</span>' +
           '</div>';
       };
