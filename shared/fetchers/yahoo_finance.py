@@ -254,40 +254,208 @@ class YahooFinanceFetcher:
             
         return self.info.get('trailingEps', self.info.get('forwardEps', 'N/A'))
     
-    def get_operating_cash_flow_ttm(self):
-        """Get TTM (Trailing Twelve Months) operating cash flow using quarterly data"""
-        if self.quarterly_cashflow is None:
+    # ── Trailing twelve months ──────────────────────────────────────────────
+    # Operating cash flow, free cash flow and net income are read by one rule
+    # (`_trailing`), so the three bases of the DCF cover the same period and the
+    # 1.5x test compares like with like.
+
+    OCF_ROWS = ('Operating Cash Flow', 'Total Cash From Operating Activities',
+                'Cash From Operating Activities')
+    FCF_ROWS = ('Free Cash Flow',)
+    CAPEX_ROWS = ('Capital Expenditure', 'Capital Expenditures', 'Capex')
+    # The income statement's net income from continuing operations, before
+    # minority owners' share. The cash flow statement's line of nearly the same
+    # name is the statement's opening line: total net income, with a divested
+    # business and the gain on selling it included.
+    NI_ROWS = ('Net Income Continuous Operations',
+               'Net Income Including Noncontrolling Interests', 'Net Income')
+
+    # Four consecutive quarters span about 273 days from the first period end
+    # to the last; with one missing they span a year or more.
+    CONSECUTIVE_QUARTERS_MAX_DAYS = 300
+    # Yahoo's own trailing figure counts only when it is dated at the latest
+    # quarter on record, or later: never when it is for an older period.
+    SAME_PERIOD_MAX_DAYS = 20
+
+    @staticmethod
+    def _row(frame, names):
+        """First of `names` with figures in `frame`: a Series, newest first, or None."""
+        if not isinstance(frame, pd.DataFrame) or frame.empty:
+            return None
+        for name in names:
+            if name not in frame.index:
+                continue
+            series = frame.loc[name]
+            if isinstance(series, pd.DataFrame):      # a duplicated row label
+                series = series.iloc[0]
+            series = series.dropna()
+            if len(series) == 0:
+                continue
+            try:
+                series = series[~series.index.duplicated()].sort_index(ascending=False)
+            except Exception:
+                pass
+            return series
+        return None
+
+    @staticmethod
+    def _period_end(label):
+        """A column label as an ISO date ("2026-09-30"), or None."""
+        try:
+            return pd.Timestamp(label).date().isoformat()
+        except Exception:
+            return None
+
+    def _statement(self, statement, which):
+        """One of the statements a trailing figure is read from, or None.
+
+        `statement` is "cashflow" or "income"; `which` is "quarterly", "annual"
+        or "trailing". The quarterly income statement and Yahoo's two trailing
+        series are not loaded by `fetch_all_data`: each is requested the first
+        time it is needed and kept, so a stock whose quarters are all on record
+        costs no trailing request at all.
+        """
+        if statement == "cashflow" and which == "quarterly":
+            return self.quarterly_cashflow
+        if which == "annual":
+            return self.cash_flow if statement == "cashflow" else self.financials
+        attribute = {("income", "quarterly"): "quarterly_financials",
+                     ("cashflow", "trailing"): "ttm_cashflow",
+                     ("income", "trailing"): "ttm_income_stmt"}[(statement, which)]
+        cache = self.__dict__.setdefault("_lazy_statements", {})
+        if attribute not in cache:
+            try:
+                frame = getattr(self.ticker, attribute)
+            except Exception:
+                frame = None
+            cache[attribute] = frame if isinstance(frame, pd.DataFrame) else None
+        return cache[attribute]
+
+    @classmethod
+    def _quarters_on_record(cls, values):
+        """What the latest periods of a quarterly row are.
+
+        "consecutive": four quarters in a row, which sum to twelve months.
+        "half_years":  the company reports twice a year.
+        "incomplete":  a quarter is missing among the four latest, or fewer
+                       than four are on record.
+        """
+        if cls._half_yearly(values):
+            return "half_years"
+        if len(values) >= 4:
+            try:
+                span = abs((values.index[0] - values.index[3]).days)
+            except Exception:
+                span = None
+            if span is not None and span <= cls.CONSECUTIVE_QUARTERS_MAX_DAYS:
+                return "consecutive"
+        return "incomplete"
+
+    def _trailing(self, statement, row_names):
+        """One line over the latest twelve months: (value, basis, period end) or None.
+
+        The rule, for every base the models read:
+
+        1. Four consecutive quarters on record: their sum. Basis "ttm", dated
+           at the latest of them. Filed quarters that add up to twelve months
+           are never replaced by another figure.
+        2. A quarter missing among the four latest (Yahoo lacked June 2026 for
+           39 of the 503 S&P 500 companies on 20 December 2026), or fewer than
+           four on record: Yahoo's own trailing twelve months, which is built
+           from year-to-date filings and does not need the missing quarter.
+           Taken only when it is dated at the line's latest quarter or later,
+           never for an older period. Basis "ttm", dated as Yahoo dates it.
+        3. Otherwise the latest fiscal year: basis "annual", dated at the
+           fiscal year end. Half-yearly filers always land here, because their
+           periods cannot be summed to a year the way quarters can.
+        4. No fiscal year on record either: the quarters there are, scaled to
+           a year. Basis "annualised".
+
+        Summing the four latest quarters across a gap counts one quarter of
+        last year in place of the missing one. Against the companies' filings
+        that sum was exact for none of 30 such stocks, the fiscal year for 2
+        and Yahoo's trailing figure for 29 (docs/projects/screener/CLAUDE.md,
+        "Trailing figures").
+
+        The period end is part of the answer because the two statements do
+        not always end together: Yahoo's cash flow statement stopped at March
+        or June 2026 for three companies whose income statement ran to
+        September. Their figures are each a true twelve months, to different
+        dates, and the pages say so.
+        """
+        if statement == "cashflow" and self.quarterly_cashflow is None:
             self.fetch_all_data()
-            
-        if self.quarterly_cashflow is not None and not self.quarterly_cashflow.empty:
-            # Look for operating cash flow in quarterly data
-            ocf_rows = ['Operating Cash Flow', 'Total Cash From Operating Activities', 
-                       'Cash From Operating Activities']
-            
-            for row_name in ocf_rows:
-                if row_name in self.quarterly_cashflow.index:
-                    # Get last 4 quarters (TTM)
-                    quarterly_values = self.quarterly_cashflow.loc[row_name].dropna()
-                    if len(quarterly_values) >= 4:
-                        ttm_ocf = quarterly_values.iloc[:4].sum()  # Sum last 4 quarters
-                        return ttm_ocf
-                    elif len(quarterly_values) > 0:
-                        # If less than 4 quarters available, annualize what we have
-                        quarters_available = len(quarterly_values)
-                        avg_quarterly = quarterly_values.mean()
-                        return avg_quarterly * 4  # Annualize
-            
-            # If not found in quarterly, try net income as proxy
-            if 'Net Income' in self.quarterly_cashflow.index:
-                quarterly_values = self.quarterly_cashflow.loc['Net Income'].dropna()
-                if len(quarterly_values) >= 4:
-                    return quarterly_values.iloc[:4].sum()
-                elif len(quarterly_values) > 0:
-                    return quarterly_values.mean() * 4
-        
-        # Fallback to annual data if quarterly not available
-        return self.get_operating_cash_flow_annual()
-    
+        if statement == "income" and self.financials is None:
+            self.fetch_all_data()
+
+        quarters = self._row(self._statement(statement, "quarterly"), row_names)
+        state = self._quarters_on_record(quarters) if quarters is not None else None
+        if state == "consecutive":
+            return float(quarters.iloc[:4].sum()), "ttm", self._period_end(quarters.index[0])
+        if state == "incomplete":
+            own = self._row(self._statement(statement, "trailing"), row_names)
+            if own is not None:
+                try:
+                    current = (quarters.index[0] - own.index[0]).days <= self.SAME_PERIOD_MAX_DAYS
+                except Exception:
+                    current = False
+                if current:
+                    return float(own.iloc[0]), "ttm", self._period_end(own.index[0])
+
+        annual = self._row(self._statement(statement, "annual"), row_names)
+        if annual is not None:
+            return float(annual.iloc[0]), "annual", self._period_end(annual.index[0])
+
+        if state == "incomplete":
+            return float(quarters.iloc[:4].mean() * 4), "annualised", self._period_end(quarters.index[0])
+        return None
+
+    @staticmethod
+    def _half_yearly(values):
+        """True when the latest periods on record are half-years, not quarters.
+
+        Yahoo sometimes lacks one quarter, which leaves a six-month gap beside
+        three-month ones; a company that reports twice a year has no two
+        periods closer than five months.
+        """
+        try:
+            gaps = [abs((later - earlier).days)
+                    for later, earlier in zip(values.index[:3], values.index[1:4])]
+        except Exception:
+            return False
+        return bool(gaps) and min(gaps) > 150
+
+    def get_trailing_bases(self):
+        """The three bases with the period each covers.
+
+            {"ocf": {"value", "basis", "period_end"}, "fcf": {...}, "ni": {...}}
+
+        `value` is in raw currency units and None when unavailable; `basis` is
+        "ttm", "annual" or "annualised" (see `_trailing`) and `period_end` the
+        ISO date the period ends on, both None with the value. The live API
+        and the nightly screener job both read this, so a figure and its label
+        cannot differ between the calculator and the stock page.
+        """
+        def base(found):
+            value, basis, period_end = found if found else (None, None, None)
+            if not isinstance(value, (int, float)) or value != value:
+                return {"value": None, "basis": None, "period_end": None}
+            return {"value": float(value), "basis": basis, "period_end": period_end}
+
+        return {"ocf": base(self._operating_cash_flow()),
+                "fcf": base(self._free_cash_flow()),
+                "ni":  base(self._trailing("income", self.NI_ROWS))}
+
+    def _operating_cash_flow(self):
+        """(operating cash flow, basis, period end) or None; net income stands in when the row is absent."""
+        return (self._trailing("cashflow", self.OCF_ROWS)
+                or self._trailing("cashflow", ('Net Income',)))
+
+    def get_operating_cash_flow_ttm(self):
+        """Operating cash flow over the trailing twelve months, else the latest fiscal year; 'N/A' when unavailable."""
+        found = self._operating_cash_flow()
+        return found[0] if found else 'N/A'
+
     def get_operating_cash_flow_annual(self):
         """Get operating cash flow from annual data (fallback method)"""
         if self.cash_flow is None:
@@ -314,104 +482,20 @@ class YahooFinanceFetcher:
         return self.get_operating_cash_flow_ttm()
 
     def get_net_income_continuing_ops_with_basis(self):
-        """(net income from continuing operations, "ttm" | "annual"); 'N/A' when unavailable.
+        """(net income from continuing operations, basis); ('N/A', "annual") when unavailable.
 
         The one net income figure the models use: the Net Income base of the
         DCF on both pages, the loss test and the 1.5x operating cash flow test.
-        Trailing twelve months, so it covers the same period as operating and
-        free cash flow: the four latest quarters of the cash flow statement's
-        opening line, which is before minority owners' share is taken out. A
-        company with fewer than four quarters on record (a recent listing) has
-        what there is annualised.
+        It is the income statement's line (`NI_ROWS`), over the period
+        `_trailing` gives every base, and before minority owners' share.
 
-        Falls back to the latest fiscal year's net income when the periods on
-        record are half-years: annualising or summing those would count two
-        years.
+        A DCF projects the business that remains, so the figure leaves out
+        discontinued operations: Martin Marietta's four quarters to September
+        2026 were $824M from continuing operations and $2,299M with the gain
+        on the business it sold.
         """
-        if self.quarterly_cashflow is None:
-            self.fetch_all_data()
-
-        frame = self.quarterly_cashflow
-        if isinstance(frame, pd.DataFrame) and not frame.empty:
-            ni_rows = [
-                'Net Income From Continuing Operations',
-                'Net Income Continuing Operations',
-                'Net Income From Continuing And Discontinued Operation',
-                'Net Income',
-            ]
-            for row_name in ni_rows:
-                if row_name not in frame.index:
-                    continue
-                values = frame.loc[row_name].dropna()
-                if len(values) == 0:
-                    continue
-                if self._half_yearly(values):
-                    break
-                quarters = self._after_tax(values.iloc[:4])
-                if len(quarters) >= 4:
-                    return quarters.sum(), "ttm"
-                return quarters.mean() * 4, "ttm"
-
-        # Latest fiscal year, from the annual income statement
-        if self.financials is None:
-            self.fetch_all_data()
-        if isinstance(self.financials, pd.DataFrame) and not self.financials.empty:
-            ni_rows = [
-                'Net Income From Continuing Operations',
-                'Net Income Continuing Operations',
-                'Net Income',
-            ]
-            for row_name in ni_rows:
-                if row_name in self.financials.index:
-                    return self.financials.loc[row_name].iloc[0], "annual"
-
-        return 'N/A', "annual"
-
-    @staticmethod
-    def _half_yearly(values):
-        """True when the latest periods on record are half-years, not quarters.
-
-        Yahoo sometimes lacks one quarter, which leaves a six-month gap beside
-        three-month ones; a company that reports twice a year has no two
-        periods closer than five months.
-        """
-        try:
-            gaps = [abs((later - earlier).days)
-                    for later, earlier in zip(values.index[:3], values.index[1:4])]
-        except Exception:
-            return False
-        return bool(gaps) and min(gaps) > 150
-
-    def _after_tax(self, quarters):
-        """The cash flow statement's net income line, made after tax where it is not.
-
-        Under IFRS a cash flow statement may open with profit before tax, and
-        Yahoo files that under the same name (TSMC, AstraZeneca, Sony). When
-        the line matches the income statement's pretax income for the same
-        quarters, the income statement's net income from continuing operations
-        is returned in its place.
-        """
-        try:
-            income = self.ticker.quarterly_financials
-        except Exception:
-            return quarters
-        if not isinstance(income, pd.DataFrame) or income.empty:
-            return quarters
-
-        def same_quarters(row_name):
-            if row_name not in income.index:
-                return None
-            row = income.loc[row_name].reindex(quarters.index)
-            return None if row.isna().any() else row
-
-        pretax = same_quarters('Pretax Income')
-        net = same_quarters('Net Income Continuous Operations')
-        if pretax is None or net is None:
-            return quarters
-        close = lambda a, b: abs(a - b) <= 0.001 * max(abs(a), abs(b), 1.0)
-        if close(quarters.sum(), pretax.sum()) and not close(net.sum(), pretax.sum()):
-            return net
-        return quarters
+        found = self._trailing("income", self.NI_ROWS)
+        return (found[0], found[1]) if found else ('N/A', "annual")
 
     def get_net_income_continuing_ops_ttm(self):
         """Net income from continuing operations: trailing twelve months, else the latest fiscal year."""
@@ -552,50 +636,39 @@ class YahooFinanceFetcher:
         """Get cash and short-term investments - prioritizes quarterly over annual data"""
         return self.get_cash_and_short_term_investments_quarterly()
     
-    def get_free_cash_flow_ttm(self):
-        """Free cash flow over the trailing twelve months, or None.
+    def _free_cash_flow(self):
+        """(free cash flow, basis, period end) or None.
 
-        Sums the last four quarters of Yahoo's 'Free Cash Flow' row, or of
-        operating cash flow minus capex when that row is missing. Returns None
-        when fewer than four quarters are reported (e.g. half-yearly filers).
+        Yahoo's Free Cash Flow row, or operating cash flow less capital
+        spending when both cover the same period.
         """
-        frame = self.quarterly_cashflow
-        if frame is None or frame.empty:
-            return None
-
-        def _last_four(row_names):
-            for row_name in row_names:
-                if row_name in frame.index:
-                    values = frame.loc[row_name].dropna()
-                    if len(values) < 4:
-                        return None
-                    # Four half-year periods would span two years, not one
-                    try:
-                        if abs((values.index[0] - values.index[3]).days) > 300:
-                            return None
-                    except Exception:
-                        pass
-                    return float(values.iloc[:4].sum())
-            return None
-
-        fcf = _last_four(['Free Cash Flow'])
-        if fcf is not None:
-            return fcf
-        ocf = _last_four(['Operating Cash Flow', 'Total Cash From Operating Activities',
-                          'Cash From Operating Activities'])
-        capex = _last_four(['Capital Expenditure', 'Capital Expenditures', 'Capex'])
-        if ocf is not None and capex is not None:
-            return ocf - abs(capex)
-        return None
-
-    def get_free_cash_flow_with_basis(self):
-        """(free cash flow, "ttm" | "annual"); value is 'N/A' when unavailable."""
         if self.cash_flow is None:
             self.fetch_all_data()
-        ttm = self.get_free_cash_flow_ttm()
-        if ttm is not None:
-            return ttm, "ttm"
-        return self.get_free_cash_flow_annual(), "annual"
+        found = self._trailing("cashflow", self.FCF_ROWS)
+        if found and found[1] == "ttm":
+            return found
+        # No trailing Free Cash Flow row: the two lines it is made of, when
+        # they give a trailing figure for the same period
+        ocf = self._trailing("cashflow", self.OCF_ROWS)
+        capex = self._trailing("cashflow", self.CAPEX_ROWS)
+        if ocf and capex and ocf[1] == "ttm" and ocf[1:] == capex[1:]:
+            return ocf[0] - abs(capex[0]), ocf[1], ocf[2]
+        if found:
+            return found
+        annual = self.get_free_cash_flow_annual()
+        if isinstance(annual, (int, float)) and annual == annual:
+            return annual, "annual", self._period_end(self.cash_flow.columns[0])
+        return None
+
+    def get_free_cash_flow_ttm(self):
+        """Free cash flow over the trailing twelve months, or None when only a fiscal year is available."""
+        found = self._free_cash_flow()
+        return found[0] if found and found[1] == "ttm" else None
+
+    def get_free_cash_flow_with_basis(self):
+        """(free cash flow, basis); value is 'N/A' when unavailable."""
+        found = self._free_cash_flow()
+        return (found[0], found[1]) if found else ('N/A', "annual")
 
     def get_free_cash_flow(self):
         """Free cash flow — trailing twelve months, else the latest fiscal year."""
@@ -665,11 +738,12 @@ class YahooFinanceFetcher:
 
         periods = []
 
-        # TTM capex — skipped when the latest quarter is the fiscal year end,
-        # because it would then duplicate the latest fiscal year.
-        quarterly = _capex_series(self.quarterly_cashflow)
-        if quarterly is not None and len(quarterly) >= 4 and quarterly.index[0] != annual.index[0]:
-            periods.append({"period": "TTM", "capex": abs(float(quarterly.iloc[:4].sum()))})
+        # TTM capex, by the rule every trailing figure follows — skipped when
+        # the latest quarter is the fiscal year end, because it would then
+        # duplicate the latest fiscal year.
+        trailing = self._trailing("cashflow", capex_rows)
+        if trailing and trailing[1] == "ttm" and trailing[2] != self._period_end(annual.index[0]):
+            periods.append({"period": "TTM", "capex": abs(trailing[0])})
 
         for col, value in annual.items():
             label = f"FY{col.year}" if hasattr(col, "year") else str(col)
@@ -1119,21 +1193,15 @@ class YahooFinanceFetcher:
         ttm_op = _ttm_sum(self.ticker.quarterly_financials if hasattr(self.ticker, 'quarterly_financials') else None, [
             'Operating Income', 'Operating Income Loss',
         ])
-        ttm_ni = _ttm_sum(self.quarterly_cashflow, [
-            'Net Income From Continuing Operations',
-            'Net Income Continuing Operations', 'Net Income',
-        ])
-        ttm_ocf = _ttm_sum(self.quarterly_cashflow, [
-            'Operating Cash Flow', 'Total Cash From Operating Activities',
-            'Cash From Operating Activities',
-        ])
-        ttm_fcf = _ttm_sum(self.quarterly_cashflow, ['Free Cash Flow'])
-        if ttm_fcf is None and ttm_ocf is not None:
-            capex_ttm = _ttm_sum(self.quarterly_cashflow, [
-                'Capital Expenditure', 'Capital Expenditures', 'Capex',
-            ])
-            if capex_ttm is not None:
-                ttm_fcf = ttm_ocf - abs(capex_ttm)
+        # The three bases the models read: the chart's TTM point is the figure
+        # the valuation uses, and is left out when that figure is a fiscal year.
+        bases = self.get_trailing_bases()
+
+        def _base_ttm(key):
+            base = bases[key]
+            return base["value"] / 1_000_000 if base["basis"] == "ttm" else None
+
+        ttm_ni, ttm_ocf, ttm_fcf = _base_ttm("ni"), _base_ttm("ocf"), _base_ttm("fcf")
         ttm_sbc = _ttm_sum(self.quarterly_cashflow, [
             'Stock Based Compensation', 'Stock Based Compensation Expense',
         ])

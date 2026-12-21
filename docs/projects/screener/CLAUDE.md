@@ -19,6 +19,7 @@ The screener shows the same DCF methodology operating at scale — a batch pipel
      - **A negative base** — the model discounts cash coming in, so a stock whose selected figure is negative gets no intrinsic value and `rating: "not_rated"`. `rating_reason` is `negative_cash_flow` for a profitable company whose selected cash flow is negative, and `negative_earnings` for a loss-maker with no positive free cash flow or a financial company with no profit. The record keeps `method` and `basis`, so the pages can say which figure was negative — see "A negative cash flow base" below
      - Every stock gets `rating` (`rated` / `low_confidence` / `not_rated`) and `rating_reason`. A value that is negative (debt outweighs a positive cash flow), over 3× the price or under 1/3 of it is `low_confidence`; the thresholds are published in `data.json` under `model`
    - Adds two fields for the stock page's model comparison: `normalized_fcf_m` (trailing operating cash flow less the average capital spending of the periods on record) and `multiples` (the company's own median P/E, P/S and P/B over up to four fiscal years, each applied to today's per-share figure). `multiples` comes from `market_multiples()` in `shared/fetchers/yahoo_finance.py`, the function behind the calculator's live API, so the field has the same shape and the same rules in both places — see "Model comparison (stock page)" below for what it costs the run
+   - Stores, for each of the three bases, which period the figure covers (`ocf_basis`, `ocf_period_end` and the same for `fcf` and `ni`) — see "Trailing figures" below
    - Writes all results to `docs/projects/screener/data.json`
 
 2. **Static data snapshot** — `data.json` is committed to the repo and served via GitHub Pages. It contains per-stock fields: ticker, company name, sector, current price, intrinsic value, discount %, DCF method used, and a full set of financial metrics (P/E, beta, ROE, debt/equity, etc.)
@@ -66,7 +67,66 @@ With the two fields in place, 502 of the 503 stocks in the December 2026 index d
 - **Failure is contained** — an error while computing either field is caught and leaves the record's valuation untouched
 - **Switch** — `python scripts/fetch_sp500.py --no-multiples` leaves the multiples out by hand
 
-Limits: the four cash flow rows share one growth and one discount rate, so they tend to sit above or below the price together, which is why the headline gives each family its own range instead of one median across all seven. "Typical" is a four-year memory, so a company whose multiple has re-rated for good reasons looks expensive or cheap against it. The Net income row starts from one figure on both pages: the snapshot's `ni_ttm_m` and the calculator's Net Income base come from the same getter (`get_net_income_continuing_ops_with_basis()`), trailing net income from continuing operations, so for the same rates the row gives the same value (`tests/test_net_income_base.py`). The calculator reads it at the visit and the snapshot the night before, so the two part for a day when a quarter is reported. That figure is before minority owners' share, and it is the four latest quarters Yahoo has: when Yahoo lacks one, they are not consecutive (the calculator's document, "Net income basis", has the detail). A night on which the multiples are not fetched shows the reason, not the previous night's figures.
+Limits: the four cash flow rows share one growth and one discount rate, so they tend to sit above or below the price together, which is why the headline gives each family its own range instead of one median across all seven. "Typical" is a four-year memory, so a company whose multiple has re-rated for good reasons looks expensive or cheap against it. The Net income row starts from one figure on both pages: the snapshot's `ni_ttm_m` and the calculator's Net Income base come from the same getter (`get_trailing_bases()`), trailing net income from continuing operations, so for the same rates the row gives the same value (`tests/test_net_income_base.py`). The calculator reads it at the visit and the snapshot the night before, so the two part for a day when a quarter is reported. That figure is before minority owners' share; "Trailing figures" below says how it is read and what happens when Yahoo lacks a quarter. A night on which the multiples are not fetched shows the reason, not the previous night's figures.
+
+## Trailing figures
+
+The three bases of the DCF (operating cash flow, free cash flow, net income) are each read as "the trailing twelve months" by one rule, `YahooFinanceFetcher._trailing()`, and each carries the period it covers. The live API and the nightly job read all three from `get_trailing_bases()`.
+
+**The rule**
+
+1. Four consecutive quarters on record: their sum
+2. A quarter missing among the four latest, or fewer than four on record: Yahoo's own trailing-twelve-month figure (`Ticker.ttm_cashflow`, `Ticker.ttm_income_stmt`), taken only when it is dated at the line's latest quarter or later
+3. Otherwise the latest fiscal year (always, for a company that reports half-yearly)
+4. No fiscal year either: the quarters there are, scaled to a year
+
+Each record stores `ocf_basis`, `fcf_basis`, `ni_basis` (`"ttm"`, `"annual"` or `"annualised"`) and `ocf_period_end`, `fcf_period_end`, `ni_period_end` (ISO dates); `calculator_cache.json` carries the same six. The stock page's Financial Snapshot labels each figure from them: "Net Income (TTM to Sep 2026)", "Operating Cash Flow (fiscal year to Dec 2025)". A record without the fields names no period. `ni_ttm_m` keeps its name; `ni_basis` says when it is a fiscal year.
+
+**What was measured** (Yahoo's statements on 20 December 2026 for all 503 stocks, against the 18 December snapshot)
+
+Yahoo had no June 2026 quarter in 39 cash flow statements and 42 income statements. Before this rule the three figures disagreed about what to do: operating cash flow and net income summed the four quarters on record, which counts a quarter of last year in place of the missing one, and free cash flow fell back to the fiscal year. The 1.5× test that selects the base was comparing figures for different periods.
+
+For 30 of the 39 the true twelve months can be rebuilt from SEC filings (fiscal year + year to date − the same year to date a year earlier). Each candidate against that figure:
+
+| Candidate when a quarter is missing | Operating cash flow: exact / median gap / over 25% off | Net income: exact / median gap / over 25% off |
+|---|---|---|
+| Latest fiscal year | 2 / 11.0% / 8 | 2 / 14.6% / 9 |
+| Sum of the four quarters on record (the old rule) | 0 / 7.4% / 7 | 1 / 8.3% / 4 |
+| A year-old quarter in place of the missing one | 0 / 7.6% / 7 | 1 / 6.2% / 2 |
+| Yahoo's trailing figure | 29 / 0.0% / 1 | 28 / 0.0% / 1 |
+
+Amazon's net income: $134,779M filed and in Yahoo's trailing figure, $93,319M from the four quarters on record, $77,670M in the last fiscal year. The one miss is DuPont, part-way through a spin-off.
+
+**Why this rule**
+
+- **Yahoo's trailing figure when a quarter is missing** — it is the filed number for 29 of 30, where every alternative is a different period dressed as this one
+- **Not Yahoo's trailing figure for every stock** — where no quarter is missing it equals the four-quarter sum for 97% to 98% of stocks on each base, and where it differs on net income after a spin-off it can be the wrong one (IFF: −$1,015M against $184M filed). It would also cost about 1,000 more requests a night; the rule as written costs 83
+- **The fiscal year, not a scaled or patched sum, when there is no trailing figure** — a fiscal year is a real twelve months and can be labelled as one
+- **Four filed quarters are never replaced.** Yahoo's cash flow statement stopped at March or June 2026 for Eversource, Regency Centers and General Motors while their income statement ran to September. Their cash flow figures stay the four quarters on record and are labelled with the quarter they end at. Yahoo's later-dated trailing figure matched GM's filing exactly ($23,415M), but for the other two the SEC's data has no cash flow for those quarters either, so the figure could not be checked
+
+**What the net income line includes**
+
+Yahoo has two lines with nearly the same name. The cash flow statement's "Net Income From Continuing Operations" is that statement's opening line: total net income, with a divested business and the gain on selling it included. The income statement's "Net Income Continuous Operations" is profit from continuing operations. They differed for 38 of 495 comparable stocks, 14 by more than 10%; for 19 the cash flow line equals total net income. Against filings, twelve months to September 2026:
+
+| | Cash flow statement's line | Income statement's line | Filed, continuing operations |
+|---|---|---|---|
+| Martin Marietta | $2,299M | $824M | $824M |
+| Kimberly-Clark | $3,335M | $1,780M | $1,780M |
+| Occidental | $8,290M | $4,929M | $5,310M |
+| Global Payments | −$1,223M | $226M | $200M |
+
+The base, the loss test and the 1.5× test now read the income statement's line (`NI_ROWS`). A DCF projects the business that remains; a one-off gain on a sale, compounded for twenty years, is not a forecast. It also removes a guard: under IFRS the cash flow statement may open with pretax profit, which the old getter had to detect and swap out. Seven stocks with no net income row in the quarterly cash flow statement (Delta, MetLife, United among them) were getting the fiscal year labelled TTM; they now get a trailing figure (MetLife $3,379M → $5,169M).
+
+The figure is still before minority owners' share. Taking that out would move 42 more values and matters most for asset managers (Blackstone $6,861M against $3,556M to shareholders); it was left as a separate decision.
+
+**What moved** (the rule as implemented, replayed over the same night's statements)
+
+- 41 of 503 intrinsic values move by more than 0.5%: median 9.3%, 20 by more than 10%, 14 by more than 25%
+- 9 change base: Amazon, Cummins, Gartner and Illumina from free cash flow to operating cash flow (their net income had been understated, so the 1.5× test fired); Honeywell Aerospace, Kimberly-Clark, Martin Marietta, Occidental and Regency Centers the other way (net income from continuing operations is lower than the total the cash flow statement opens with, so the test now fires)
+- 5 change rating: Amazon low confidence → rated; EOG, Gartner and Martin Marietta rated → low confidence; Vylor not rated → low confidence. Rated / low confidence / not rated: 375 / 63 / 65 → 373 / 66 / 64
+- All three bases are trailing for 498 stocks. Fiscal year: Ferguson and Skydance (all three), FedEx (net income), Erie (operating cash flow, no quarterly row), FedEx Freight (both cash flows, no quarterly statement yet)
+
+Limits: the multiples' per-share figures (`get_multiple_history`) and the trend charts' revenue, operating income and stock compensation still sum the four quarters on record across a gap; only the three bases follow this rule. Operating cash flow is the whole company's, so it still includes a divested business's cash until the quarters roll off. The counts under "A negative cash flow base" were taken before this rule and shift by a few stocks. `tests/test_trailing_figures.py` covers the rule, the fields and the labels.
 
 ## A negative cash flow base
 
@@ -169,6 +229,7 @@ tests/test_screener_url_state.py    # The screen in the address bar: written, re
 tests/test_model_comparison.py      # The chart on both pages, run under Node, and a sweep of every snapshot record
 tests/test_multiple_history.py      # Multiples calculation, the API field, the nightly snapshot field and the stop rule
 tests/test_net_income_base.py       # Trailing net income: one getter for the snapshot's ni_ttm_m and the calculator's Net Income base
+tests/test_trailing_figures.py      # One rule for the three bases when Yahoo lacks a quarter, and the period each figure is labelled with
 ```
 
 ## UI layout (index.html)
