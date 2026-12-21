@@ -317,6 +317,12 @@ def empty_record(ticker):
         "fcf_m": None,
         "normalized_fcf_m": None,
         "ni_ttm_m": None,
+        "ocf_basis": None,
+        "ocf_period_end": None,
+        "fcf_basis": None,
+        "fcf_period_end": None,
+        "ni_basis": None,
+        "ni_period_end": None,
         "debt_m": None,
         "cash_m": None,
         "growth_1_5_pct": None,
@@ -360,13 +366,22 @@ def process_ticker(ticker, index, total, fetch_multiples=True):
     shares_raw = yf.get_total_shares_outstanding()  # all share classes
     shares_millions = to_millions(shares_raw)
 
-    ocf_raw = yf.get_operating_cash_flow()
-    ni_cont_ops_raw = yf.get_net_income_continuing_ops_ttm()
-    fcf_raw = yf.get_free_cash_flow()
+    # The three bases with the period each covers: one rule for all three, the
+    # getter the live API reads (YahooFinanceFetcher.get_trailing_bases).
+    bases = yf.get_trailing_bases()
+    ocf_m = to_millions(bases["ocf"]["value"])
+    ni_cont_ops_m = to_millions(bases["ni"]["value"])
+    fcf_m = to_millions(bases["fcf"]["value"])
 
-    ocf_m = to_millions(ocf_raw) if ocf_raw not in (None, "N/A") else None
-    ni_cont_ops_m = to_millions(ni_cont_ops_raw) if ni_cont_ops_raw not in (None, "N/A") else None
-    fcf_m = to_millions(fcf_raw) if fcf_raw not in (None, "N/A") else None
+    def period(key, figure_m):
+        """(basis, period end) of a base, or (None, None) when it has no figure."""
+        if figure_m is None:
+            return None, None
+        return bases[key]["basis"], bases[key]["period_end"]
+
+    ocf_basis, ocf_period_end = period("ocf", ocf_m)
+    fcf_basis, fcf_period_end = period("fcf", fcf_m)
+    ni_basis, ni_period_end = period("ni", ni_cont_ops_m)
 
     debt_raw = yf.get_total_debt()
     cash_raw = yf.get_cash_and_short_term_investments()
@@ -530,7 +545,14 @@ def process_ticker(ticker, index, total, fetch_multiples=True):
         "ocf_m": ocf_m,
         "fcf_m": fcf_m,
         "normalized_fcf_m": normalized_fcf_m,
+        # ni_ttm_m keeps its name; ni_basis says when it is a fiscal year
         "ni_ttm_m": ni_cont_ops_m,
+        "ocf_basis": ocf_basis,
+        "ocf_period_end": ocf_period_end,
+        "fcf_basis": fcf_basis,
+        "fcf_period_end": fcf_period_end,
+        "ni_basis": ni_basis,
+        "ni_period_end": ni_period_end,
         "debt_m": debt_m,
         "cash_m": cash_m,
         "growth_1_5_pct": growth_1_5_pct,
@@ -669,6 +691,8 @@ def main():
     calc_fields = (
         "company_name", "sector", "industry", "current_price",
         "ocf_m", "fcf_m", "ni_ttm_m", "debt_m", "cash_m",
+        "ocf_basis", "ocf_period_end", "fcf_basis", "fcf_period_end",
+        "ni_basis", "ni_period_end",
         "shares_outstanding_m", "beta", "growth_1_5_pct",
         "growth_source", "discount_rate_pct", "method", "basis",
     )

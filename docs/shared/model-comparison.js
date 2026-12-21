@@ -411,6 +411,30 @@
     };
   }
 
+  // The period a base covers, in words: "TTM to Sep 2026", "fiscal year to
+  // Dec 2025". `basis` and `periodEnd` are a base's *_basis and *_period_end
+  // from the live API or the nightly snapshot (YahooFinanceFetcher._trailing
+  // gives all three bases by one rule). Empty when the basis is unknown, as in
+  // a snapshot written before the fields existed: the pages then name no
+  // period instead of assuming one.
+  const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+  function periodLabel(basis, periodEnd) {
+    const date = /^(\d{4})-(\d{2})-\d{2}/.exec(periodEnd || '');
+    const month = date && MONTHS[Number(date[2]) - 1];
+    const end = month ? `${month} ${date[1]}` : '';
+    if (basis === 'ttm') return end ? `TTM to ${end}` : 'TTM';
+    if (basis === 'annual') return end ? `fiscal year to ${end}` : 'last fiscal year';
+    if (basis === 'annualised') return end ? `annualised, to ${end}` : 'annualised';
+    return '';
+  }
+
+  // A figure's name with its period: "Net Income (TTM to Sep 2026)", or the
+  // bare name when the period is unknown.
+  function withPeriod(name, basis, periodEnd) {
+    const period = periodLabel(basis, periodEnd);
+    return period ? `${name} (${period})` : name;
+  }
+
   // The words around a snapshot record's chart: the rates the cash flow rows
   // were run at, and how the row behind the page's headline value is marked.
   function snapshotText(stock) {
@@ -494,5 +518,6 @@
     BASES, MULTIPLES, SCREENER_RATES, TEXT,
     computeIV, rangeSummary, rangeAxisMax, unavailableWhy,
     build, render, fromSnapshot, snapshotText, wireTooltip,
+    periodLabel, withPeriod,
   };
 }));

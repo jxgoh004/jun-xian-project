@@ -1799,9 +1799,14 @@
         : '—';
       buildTable('fin-table', [
         { label: 'Revenue (TTM)',         value: fmtBig(stock.revenue_ttm_m) },
-        { label: 'Net Income (TTM)',       value: fmtBig(stock.ni_ttm_m) },
-        { label: 'Operating Cash Flow',   value: fmtBig(stock.ocf_m) },
-        { label: 'Free Cash Flow',        value: fmtBig(stock.fcf_m) },
+        // The three bases of the DCF, each with the period it covers: trailing
+        // twelve months, or the latest fiscal year when Yahoo has no trailing figure
+        { label: ModelComparison.withPeriod('Net Income', stock.ni_basis, stock.ni_period_end),
+          value: fmtBig(stock.ni_ttm_m) },
+        { label: ModelComparison.withPeriod('Operating Cash Flow', stock.ocf_basis, stock.ocf_period_end),
+          value: fmtBig(stock.ocf_m) },
+        { label: ModelComparison.withPeriod('Free Cash Flow', stock.fcf_basis, stock.fcf_period_end),
+          value: fmtBig(stock.fcf_m) },
         { label: 'EPS (TTM)',             value: stock.eps_ttm != null ? '$' + fmtNum(stock.eps_ttm, 2) : '—' },
         { label: 'Forward EPS',           value: stock.forward_eps != null ? '$' + fmtNum(stock.forward_eps, 2) : '—' },
         { label: 'P/E Ratio (TTM)',       value: fmtNum(stock.pe_ratio, 2) },

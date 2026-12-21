@@ -197,8 +197,23 @@ class _FakeFetcher:
     def get_net_income_continuing_ops_ttm(self):
         return self.net_income[0]
 
+    free_cash_flow = (4.5e9, "ttm")
+
     def get_free_cash_flow_with_basis(self):
-        return 4.5e9, "ttm"
+        return self.free_cash_flow
+
+    operating_cash_flow = (5e9, "ttm")
+    period_ends = {"ttm": "2026-09-30", "annual": "2025-12-31", "annualised": "2026-09-30"}
+
+    def get_trailing_bases(self):
+        """The real getter's shape, from the figures a test sets on the class."""
+        def base(figure):
+            value, basis = figure
+            if not isinstance(value, (int, float)):
+                return {"value": None, "basis": None, "period_end": None}
+            return {"value": value, "basis": basis, "period_end": self.period_ends[basis]}
+        return {"ocf": base(self.operating_cash_flow), "fcf": base(self.free_cash_flow),
+                "ni": base(self.net_income)}
 
     def get_normalized_free_cash_flow(self):
         return None
