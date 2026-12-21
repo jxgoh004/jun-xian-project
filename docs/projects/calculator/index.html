@@ -174,6 +174,7 @@
       transition: background .15s, color .15s;
       display: flex; align-items: center; justify-content: center; gap: 8px;
     }
+    .btn-glyph { display: block; flex: none; }
     .btn-fetch { background: #141414; color: #fcfcfd; }
     .btn-fetch:hover:not(:disabled) { background: var(--bg); color: #141414; }
     .btn-calc { background: transparent; color: #141414; }
@@ -290,7 +291,7 @@
       display: flex; align-items: center; gap: 10px;
       flex-wrap: wrap;
     }
-    .verify-header h3 { font-size: 14px; font-weight: 600; color: var(--text-bright); flex: 1; white-space: nowrap; }
+    .verify-header h2 { font-size: 14px; font-weight: 600; color: var(--text-bright); flex: 1; white-space: nowrap; }
     .verify-header .sources { display: flex; gap: 6px; flex-wrap: wrap; }
     .verify-header .btn-calc { height: 36px; }
 
@@ -332,7 +333,7 @@
     .verify-cell .vc-badge {
       display: inline-block;
       padding: 1px 5px;
-      font-size: 10px; font-weight: 600; letter-spacing: .04em;
+      font-size: 11px; font-weight: 600; letter-spacing: .04em;
       margin-left: 4px; vertical-align: middle;
     }
     .vc-badge.yf,
@@ -449,8 +450,8 @@
     .rate-table-wrap { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
     @media (max-width: 600px) { .rate-table-wrap { grid-template-columns: 1fr; } }
     .rate-table { min-width: 0; }
-    .rate-table h4 { font-size: 12px; font-weight: 600; color: var(--text); margin-bottom: 8px; line-height: 1.35; }
-    @media (min-width: 601px) { .rate-table h4 { min-height: 2.7em; } }
+    .rate-table h3 { font-size: 12px; font-weight: 600; color: var(--text); margin-bottom: 8px; line-height: 1.35; }
+    @media (min-width: 601px) { .rate-table h3 { min-height: 2.7em; } }
     .rate-table .table-wrap { background: transparent; box-shadow: none; }
     .rate-table table { font-size: 13px; }
     .rate-table thead th { padding: 7px 10px; }
@@ -579,6 +580,20 @@
       .iv-hero { padding: 26px 16px 22px; }
       .empty-state { padding: 48px 16px; }
     }
+    /* At 320px the title, the GitHub link and the server badge fill the line on
+       their own, so the mark, which says nothing they do not, gives way */
+    @media (max-width: 374px) {
+      header { gap: 8px; }
+      header .logo { display: none; }
+      /* A figure such as $7,103.86B is wider than half the line, and pushed the
+         card beside it to the screen's edge: the two top cards stack instead */
+      .result-hero { grid-template-columns: minmax(0, 1fr); }
+    }
+
+    /* ── Reduced motion: results, bars and hover states change at once ── */
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after { transition: none !important; animation: none !important; }
+    }
   </style>
 </head>
 <body>
@@ -587,7 +602,7 @@
 <header>
   <a href="javascript:void(0)" class="back-link" id="back-to-portfolio" title="Back to Portfolio">&larr;</a>
   <div class="logo">
-    <svg width="18" height="18" viewBox="0 0 18 18" fill="none" xmlns="http://www.w3.org/2000/svg">
+    <svg width="18" height="18" viewBox="0 0 18 18" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
       <polyline points="2,14 6,9 10,11 16,3" stroke="white" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
       <circle cx="16" cy="3" r="2" fill="white"/>
     </svg>
@@ -630,11 +645,11 @@
       </select>
     </div>
     <button class="btn-fetch" id="fetchBtn" onclick="fetchStockData()">
-      <span id="fetchIcon">⬇</span>
+      <span id="fetchIcon"><svg class="btn-glyph" width="12" height="12" viewBox="0 0 12 12" aria-hidden="true"><path d="M4.5 1h3v5.5H10L6 11 2 6.5h2.5z" fill="currentColor"/></svg></span>
       <span id="fetchLabel">Fetch Data</span>
     </button>
     <button class="btn-calc" id="calcBtn" onclick="calculate()" disabled>
-      <span>▶</span> Calculate
+      <svg class="btn-glyph" width="12" height="12" viewBox="0 0 12 12" aria-hidden="true"><path d="M2.5 1.5l8 4.5-8 4.5z" fill="currentColor"/></svg> Calculate
     </button>
   </div>
 
@@ -642,7 +657,7 @@
   <div id="verifyPanel">
     <div class="verify-header" onclick="toggleVerify()" style="cursor:pointer;" title="Click to expand / collapse">
       <span style="font-size:13px;color:var(--ink);">◈</span>
-      <h3>Fetched Data <span id="verifyToggleLabel" style="font-weight:400;color:var(--text-dim);">— review ▾</span></h3>
+      <h2>Fetched Data <span id="verifyToggleLabel" style="font-weight:400;color:var(--text-dim);">— review ▾</span></h2>
       <div class="sources" id="sourcesList"></div>
       <button class="btn-calc" onclick="event.stopPropagation();calculate()" style="padding:0 16px;font-size:13px;margin-left:auto;">
         ✓ Calculate
@@ -666,7 +681,7 @@
     <!-- LEFT: Inputs -->
     <div>
       <div class="card">
-        <div class="card-header"><span class="dot"></span>Financial Inputs <span style="font-size:12px;color:var(--text-dim);font-weight:400;text-transform:none;letter-spacing:0;margin-left:auto;">values in millions</span></div>
+        <h2 class="card-header"><span class="dot"></span>Financial Inputs <span style="font-size:12px;color:var(--text-dim);font-weight:400;text-transform:none;letter-spacing:0;margin-left:auto;">values in millions</span></h2>
         <div class="card-body">
 
           <div class="field-group">
@@ -766,12 +781,12 @@
 
       <!-- Discount Rate Reference -->
       <div class="card">
-        <div class="card-header"><span class="dot"></span>Discount Rate Reference (CAPM)</div>
+        <h2 class="card-header"><span class="dot"></span>Discount Rate Reference (CAPM)</h2>
         <div class="card-body">
           <p class="text-dim">Rate = Risk-Free Rate + Beta × Market Risk Premium</p>
           <div class="rate-table-wrap">
             <div class="rate-table">
-              <h4>🇺🇸 US Stocks (RF 2.19%, MRP 3.70%)</h4>
+              <h3>US Stocks (RF 2.19%, MRP 3.70%)</h3>
               <div class="table-wrap" style="margin-bottom:0;">
                 <table>
                   <thead><tr><th>Beta</th><th>Rate</th></tr></thead>
@@ -789,7 +804,7 @@
               </div>
             </div>
             <div class="rate-table">
-              <h4>🇨🇳 China/HK Stocks (RF 1.95%, MRP 7.41%)</h4>
+              <h3>China/HK Stocks (RF 1.95%, MRP 7.41%)</h3>
               <div class="table-wrap" style="margin-bottom:0;">
                 <table>
                   <thead><tr><th>Beta</th><th>Rate</th></tr></thead>
@@ -837,6 +852,8 @@ const API = (window.location.hostname === 'localhost' || window.location.hostnam
   : 'https://jun-xian-project.onrender.com';
 
 let lastData = null;          // last successful API response
+// The Fetch button's arrow as drawn in the markup, put back when the spinner comes off
+const FETCH_GLYPH = document.getElementById('fetchIcon').innerHTML;
 let growthCapMode = 'capped'; // 'actual' | 'capped' — capped by default, same as the screener
 // The cap itself comes from the shared model rules (shared/dcf_rules.py), published
 // in the nightly snapshot and by the live API; 25 is only the offline fallback.
@@ -1128,7 +1145,7 @@ async function fetchStockData() {
     if (!useSnapshot()) showError('Network error: ' + err.message + '. Is the API server running?');
   } finally {
     btn.disabled = false;
-    icon.innerHTML = '⬇';
+    icon.innerHTML = FETCH_GLYPH;
     lbl.textContent = 'Fetch Data';
   }
 }
@@ -1690,7 +1707,7 @@ function calculate() {
     </div>
 
     <div class="card">
-      <div class="card-header"><span class="dot"></span>Formula Reference</div>
+      <h2 class="card-header"><span class="dot"></span>Formula Reference</h2>
       <div class="card-body" style="font-size:14px;color:var(--text-dim);line-height:1.9;">
         <div><strong style="color:var(--text-bright);">Projected CF (Yr N)</strong> = CF₀ × (1 + g)ᴺ</div>
         <div><strong style="color:var(--text-bright);">Discount Factor (Yr N)</strong> = 1 ÷ (1 + r)ᴺ</div>
@@ -1708,10 +1725,12 @@ function calculate() {
 
   document.getElementById('calcBtn').disabled = false;
 
-  // Animate IV hero number counting up
+  // Animate IV hero number counting up. The markup already holds the finished
+  // figure, so a visitor whose system asks for less motion simply keeps it.
   (function() {
     const el = document.getElementById('ivHeroNum');
     if (!el) return;
+    if (window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
     const target = ivFinal;
     const start = performance.now();
     const dur = 700;

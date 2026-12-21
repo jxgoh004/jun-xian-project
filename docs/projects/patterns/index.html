@@ -181,10 +181,10 @@
     }
     .strategy-explainer summary::-webkit-details-marker { display: none; }
     .strategy-explainer summary::before {
-      content: '\25B6';
+      content: '\25B6\FE0E';   /* FE0E: drawn as type, never as a colour emoji */
       display: inline-block;
       margin-right: 8px;
-      font-size: 10px;
+      font-size: 11px;
       transition: transform 0.15s ease;
     }
     .strategy-explainer details[open] summary::before { transform: rotate(90deg); }
@@ -504,6 +504,11 @@
     :focus-visible {
       outline: 2px solid var(--ink);
       outline-offset: 2px;
+    }
+
+    /* Reduced motion: the disclosure arrow and the chips change at once */
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after { transition: none !important; animation: none !important; }
     }
 
     /* Mobile breakpoint */

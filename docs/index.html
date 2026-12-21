@@ -331,6 +331,9 @@
     @media (max-width: 860px) {
       :root { --header-h: 68px; --band-top: 64px; --band-bottom: 48px; }
       .nav, .header-actions .plain-link, .header-actions .btn { display: none; }
+      /* The links are in the menu at this width. Their empty <nav> leaves the row as
+         well, so it costs no gap: at 320px that gap pushed Menu to the screen's edge. */
+      .site-header .wrap > nav { display: none; }
       .menu-btn { display: inline-flex; }
       .mobile-nav { background: var(--ground); padding: 4px var(--margin) 28px; }
       .mobile-nav.open { display: block; }
@@ -363,6 +366,12 @@
       .footer-top { grid-template-columns: repeat(2, minmax(0,1fr)); }
       .footer-top > div:first-child { grid-column: 1 / -1; }
       .footer-bottom { margin-top: 48px; }
+    }
+    /* Under 360px the header closes up, and the hero's preview drops its Intrinsic
+       column the way it drops Company above: the Discount figures were being cut off */
+    @media (max-width: 359px) {
+      .site-header .wrap { gap: 12px; }
+      .shot .iv { display: none; }
     }
     @media (prefers-reduced-motion: reduce) {
       html { scroll-behavior: auto; }
@@ -434,7 +443,7 @@
               <div class="shot-head"><strong>S&amp;P 500 Stock Screener</strong><span id="shot-date"></span></div>
               <div class="shot-tools"><span class="on">Largest by market cap</span><span>All sectors</span><span>All valuations</span></div>
               <table>
-                <thead><tr><th>Ticker</th><th class="co">Company</th><th class="num">Price</th><th class="num">Intrinsic</th><th>Discount</th></tr></thead>
+                <thead><tr><th>Ticker</th><th class="co">Company</th><th class="num">Price</th><th class="num iv">Intrinsic</th><th>Discount</th></tr></thead>
                 <tbody id="shot-rows"><tr><td class="empty" colspan="5">Loading the latest valuations&hellip;</td></tr></tbody>
               </table>
             </div>
@@ -866,7 +875,7 @@
     rowsEl.innerHTML = rows.map(function(s) {
       var p = s.discount_pct, w = Math.min(100, Math.abs(p));
       return '<tr><td class="tk">' + esc(s.ticker) + '</td><td class="co">' + esc(s.company_name) +
-        '</td><td class="num">' + usd(s.current_price) + '</td><td class="num">' + usd(s.intrinsic_value) +
+        '</td><td class="num">' + usd(s.current_price) + '</td><td class="num iv">' + usd(s.intrinsic_value) +
         '</td><td class="disc"><div class="bar' + (p < 0 ? ' over' : '') + '"><u style="--w:' + w + '%"></u><b>' +
         (p >= 0 ? '+' : '−') + Math.abs(p).toFixed(0) + '%</b></div></td></tr>';
     }).join('');
