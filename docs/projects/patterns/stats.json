@@ -4,7 +4,7 @@
     "by_confirmation_type",
     "all"
   ],
-  "generated_at": "2026-12-21T16:41:05.518846+00:00",
+  "generated_at": "2026-12-22T14:52:05.983268+00:00",
   "n_floor": 10,
   "rule": {
     "intrabar": "pessimistic",
