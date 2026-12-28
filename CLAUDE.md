@@ -38,7 +38,7 @@ New projects live in their own repositories with their own GitHub Pages site. Th
 | Backend | Python 3 · Flask 3.1.3 · Flask-CORS · Gunicorn |
 | Data | yfinance (Yahoo Finance) · FinViz (screener only; BeautifulSoup scraper) |
 | AI | OpenAI Responses API · `web_search` tool · `gpt-5.4-nano` agents · `gpt-6.1-terra` synthesizer |
-| Frontend | Vanilla HTML/CSS/JS · one light neutral theme (Host Grotesk, square corners, teal only in data imagery) |
+| Frontend | Vanilla HTML/CSS/JS · landing page and screener in Jost with one flat colour per project (three.js scenes on the landing page); calculator, scanner and moat pages still on the older light neutral theme (Host Grotesk, teal in data imagery) |
 | Deployment | Render (live backend) · GitHub Pages (static portfolio) |
 
 ## Repository layout

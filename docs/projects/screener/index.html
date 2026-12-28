@@ -15,281 +15,150 @@
   <meta name="twitter:description" content="Browse pre-calculated intrinsic values for all S&amp;P 500 stocks. Filter by sector, sort by discount to fair value. Updated nightly.">
   <meta name="twitter:image" content="https://jxgoh004.github.io/jun-xian-project/projects/calculator/thumbnail.png">
   <link rel="canonical" href="https://jxgoh004.github.io/jun-xian-project/projects/screener/">
-  <meta name="theme-color" content="#edece7">
+  <meta name="theme-color" content="#2337e0">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Host+Grotesk:wght@400..700&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Jost:wght@400..600&display=swap" rel="stylesheet">
   <style>
     *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
 
+    /* The landing page's palette (docs/index.html). Cobalt is this project's colour there. */
     :root {
-      --bg: #edece7;
-      --surface: #e4e3df;
-      --surface2: #dad9d4;
-      --paper: #f6f5f1;
-      --border: #cecdc9;
-      --accent: #141414;
-      --ink: #141414;
-      --inverse-text: #fcfcfd;
-      --tint: #0d5c63;
-      --text: #272726;
-      --text-bright: #000;
-      --text-dim: #444443;
-      --green: #17603a;
-      --green-bg: rgba(23, 96, 58, 0.10);
-      --red: #a3271f;
-      --red-bg: rgba(163, 39, 31, 0.10);
-      --yellow: #7a5200;
-      --yellow-bg: rgba(122, 82, 0, 0.12);
-      --radius: 0;
-      --margin: clamp(16px, 5vw, 72px);
-      --font: "Host Grotesk", "Helvetica Neue", Arial, sans-serif;
+      --white: #fff;
+      --ink: #17153b;
+      --ink-2: #45436a;
+      --cobalt: #2337e0;
+      --sun: #ffc21a;
+      --crimson: #c4122f;
+      --mist: #eef0f8;
+      --line: #d9ddf0;
+      --margin: clamp(24px, 5vw, 72px);
+      --gutter: max(var(--margin), calc((100% - 1584px) / 2 + var(--margin)));
+      --font: "Jost", "Futura", "Century Gothic", sans-serif;
     }
 
-    html { background: var(--bg); }
+    html { background: var(--white); }
+    body { font: 400 17px/1.45 var(--font); color: var(--ink); background: var(--white); min-height: 100vh; -webkit-font-smoothing: antialiased; }
+    ::selection { background: var(--ink); color: var(--white); }
+    button, input, select { font-family: inherit; color: inherit; border-radius: 0; }
+    button { cursor: pointer; }
+    :focus-visible { outline: 3px solid currentColor; outline-offset: 3px; }
+    .skip-nav { position: absolute; top: -100%; left: 16px; z-index: 20; padding: 10px 16px; background: var(--ink); color: var(--white); }
+    .skip-nav:focus { top: 8px; }
+    .sr-only { position: absolute; width: 1px; height: 1px; margin: -1px; overflow: hidden; clip: rect(0,0,0,0); white-space: nowrap; border: 0; }
 
-    body {
-      font-family: var(--font);
-      font-size: 16px;
-      background: var(--bg);
-      color: var(--text);
-      line-height: 1.5;
-      min-height: 100vh;
-      -webkit-font-smoothing: antialiased;
+    /* ── Cobalt band: the title, and the sectors as bars around the share price ── */
+    .top { background: var(--cobalt); color: var(--white); padding: 28px var(--gutter) 30px; }
+    .top ::selection { background: var(--sun); color: var(--ink); }
+    .back-link { display: inline-block; margin-bottom: 14px; font-weight: 500; color: inherit; text-decoration-thickness: 2px; text-underline-offset: 5px; }
+    .back-link:hover { text-decoration-thickness: 4px; }
+    .title-row { display: flex; flex-wrap: wrap; align-items: end; justify-content: space-between; gap: 18px 40px; }
+    .top h1 { font-size: clamp(42px, 4.6vw, 76px); font-weight: 600; line-height: .95; letter-spacing: -.03em; margin-left: -.04em; text-wrap: balance; }
+    .subtitle { margin-top: 12px; font-variant-numeric: tabular-nums; }
+    .open-map, #view-toggle button { height: 48px; padding: 0 22px; border: 0; background: var(--sun); color: var(--ink); font-size: 18px; font-weight: 500; white-space: nowrap; }
+    .open-map:hover, #view-toggle button:hover { background: var(--white); }
+    .open-map:focus-visible, #view-toggle button:focus-visible { outline-color: var(--white); }
+
+    .strip-caption { margin-top: 30px; max-width: 100ch; text-wrap: pretty; }
+    .sector-strip { display: flex; gap: 6px; margin-top: 14px; }
+    .sector-strip button {
+      flex: 1 1 0; min-width: 0; padding: 0; border: 0; background: none; color: inherit; text-align: left;
+      display: flex; flex-direction: column; font-size: 16px; line-height: 1.15;
     }
+    /* --z is where the share price sits in the plot, --h the length of the bar */
+    .plot { position: relative; display: block; width: 100%; height: 150px; margin-bottom: 12px; }
+    .plot::before { content: ""; position: absolute; left: 0; right: -6px; top: var(--z); border-top: 2px solid var(--white); }
+    .sector-strip button:last-child .plot::before { right: 0; }
+    .plot i { position: absolute; left: 0; right: 0; height: var(--h); background: var(--white); }
+    .up .plot i { bottom: calc(100% - var(--z)); }
+    .down .plot i { top: var(--z); }
+    .plot b { position: absolute; left: 0; font-size: 22px; font-weight: 600; line-height: 1; font-variant-numeric: tabular-nums; }
+    .up .plot b { bottom: calc(100% - var(--z) + var(--h) + 6px); }
+    .down .plot b { top: calc(var(--z) + var(--h) + 7px); }
+    .sector-strip .nm { font-weight: 500; }
+    .sector-strip small { margin-top: 4px; font-size: 15px; font-weight: 400; font-variant-numeric: tabular-nums; }
+    .sector-strip button:hover .plot i, .sector-strip button[aria-pressed="true"] .plot i { background: var(--sun); }
+    .sector-strip button:hover .nm, .sector-strip button[aria-pressed="true"] .nm { text-decoration: underline; text-decoration-thickness: 2px; text-underline-offset: 4px; }
+    .sector-strip button[aria-pressed="true"] .plot b { color: var(--sun); }
 
-    ::selection { background: #000; color: #fcfcfd; }
-
-    .back-link {
-      grid-column: 1 / -1;
-      justify-self: start;
-      display: inline-block;
-      color: var(--ink);
-      text-decoration: none;
-      font-size: 14px;
-      font-weight: 500;
-      margin-bottom: 14px;
+    /* ── Search and filters ── */
+    .controls { padding: 32px var(--gutter) 0; display: flex; flex-wrap: wrap; gap: 12px; align-items: center; }
+    .controls input[type="text"], .controls select {
+      height: 52px; padding: 0 16px; border: 0; border-bottom: 2px solid var(--ink);
+      background-color: var(--mist); font-size: 18px; font-weight: 400;
     }
-    .back-link:hover {
-      text-decoration: underline;
-      text-decoration-thickness: 1.5px;
-      text-underline-offset: 3px;
-    }
-
-    header {
-      max-width: 1440px;
-      margin: 0 auto;
-      padding: 28px var(--margin) 0;
-      display: grid;
-      grid-template-columns: minmax(0, 1fr) auto;
-      align-items: baseline;
-      column-gap: 24px;
-      text-align: left;
-    }
-
-    header h1 {
-      font-size: clamp(30px, 3.4vw, 44px);
-      font-weight: 500;
-      line-height: 1.05;
-      letter-spacing: -0.03em;
-      color: var(--text-bright);
-    }
-
-    .subtitle {
-      color: var(--text-dim);
-      font-size: 13px;
-      font-weight: 500;
-      margin-bottom: 0;
-      font-variant-numeric: tabular-nums;
-    }
-
-    .controls {
-      max-width: 1440px;
-      margin: 0 auto;
-      display: flex;
-      gap: 12px;
-      padding: 24px var(--margin) 16px;
-      flex-wrap: wrap;
-      align-items: center;
-    }
-
-    .controls input[type="text"],
+    .controls input[type="text"] { flex: 1; min-width: 220px; }
+    .controls input[type="text"]::placeholder { color: var(--ink-2); opacity: 1; }
     .controls select {
-      height: 44px;
-      padding: 0 14px;
-      background-color: var(--paper);
-      border: 1.5px solid var(--ink);
-      border-radius: 0;
-      color: var(--text-bright);
-      font: 500 14px/1 var(--font);
-      outline: none;
+      flex: 0 0 auto; min-width: 190px; padding-right: 42px; cursor: pointer; appearance: none; -webkit-appearance: none;
+      background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='14' height='9' viewBox='0 0 14 9'%3E%3Cpath d='M1 1l6 6 6-6' fill='none' stroke='%2317153b' stroke-width='2'/%3E%3C/svg%3E");
+      background-repeat: no-repeat; background-position: right 16px center;
     }
+    .controls select option { background: var(--white); color: var(--ink); }
+    .controls input:focus-visible, .controls select:focus-visible { outline-color: var(--cobalt); outline-offset: 0; }
+    #row-count { margin-left: 12px; color: var(--ink-2); white-space: nowrap; font-variant-numeric: tabular-nums; }
 
-    .controls input[type="text"] {
-      flex: 1;
-      min-width: 200px;
-    }
+    .quality-filter { flex: 1 1 100%; min-width: 0; display: flex; flex-wrap: wrap; align-items: center; gap: 8px 14px; margin-top: 4px; }
+    .qf-label { white-space: nowrap; }
+    .qf-chips { display: flex; flex-wrap: wrap; gap: 6px; min-width: 0; }
+    .qf-chips button, .seg.small button { height: 38px; padding: 0 14px; border: 0; background: var(--mist); font-size: 16px; font-weight: 500; white-space: nowrap; }
+    .qf-chips button:hover, .seg.small button:hover { background: var(--line); }
+    .qf-chips button[aria-pressed="true"], .seg.small button[aria-pressed="true"] { background: var(--cobalt); color: var(--white); }
+    .qf-chips button:focus-visible, .seg.small button:focus-visible { outline-color: var(--ink); position: relative; z-index: 1; }
+    .qf-clear { border: 0; background: none; font-size: 16px; font-weight: 500; text-decoration: underline; text-decoration-thickness: 2px; text-underline-offset: 5px; }
+    .qf-clear:hover { text-decoration-thickness: 4px; }
+    .qf-note { flex: 1 1 260px; font-size: 16px; color: var(--ink-2); }
+    .seg { display: flex; flex: 0 0 auto; }
 
-    .controls input[type="text"]:focus-visible,
-    .controls select:focus-visible {
-      outline: 2px solid var(--ink);
-      outline-offset: 2px;
-    }
+    /* ── Rating tabs: which results the model stands behind ── */
+    .rating-bar { padding: 34px var(--gutter) 0; display: flex; flex-wrap: wrap; align-items: end; justify-content: space-between; gap: 14px 32px; }
+    .rating-tabs { display: flex; flex-wrap: wrap; gap: 4px 30px; }
+    .rating-tabs button { padding: 4px 0 6px; border: 0; border-bottom: 5px solid transparent; background: none; font-size: 22px; font-weight: 500; line-height: 1.2; color: var(--ink-2); font-variant-numeric: tabular-nums; }
+    .rating-tabs button:hover { color: var(--ink); border-bottom-color: var(--line); }
+    .rating-tabs button[aria-pressed="true"] { color: var(--ink); border-bottom-color: var(--cobalt); }
+    .rating-note { order: 3; flex: 1 1 100%; max-width: 78ch; color: var(--ink-2); }
+    .col-toggle { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 12px; }
+    .sort-note { color: var(--ink-2); white-space: nowrap; }
+    .sort-note:empty { display: none; }
+    .table-caption { padding: 10px var(--gutter) 0; color: var(--ink-2); }
+    /* The tooltip hint is for pointers that can hover */
+    .if-hover { display: none; }
+    @media (hover: hover) { .if-hover { display: inline; } }
 
-    .controls input[type="text"]::placeholder {
-      color: var(--text-dim);
-      opacity: 1;
-    }
-
-    .controls select {
-      min-width: 170px;
-      flex: 0 0 auto;
-      cursor: pointer;
-      -webkit-appearance: none;
-      -moz-appearance: none;
-      appearance: none;
-      padding-right: 38px;
-      background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' viewBox='0 0 12 8'%3E%3Cpath d='M1 1.5l5 5 5-5' fill='none' stroke='%23141414' stroke-width='1.5'/%3E%3C/svg%3E");
-      background-repeat: no-repeat;
-      background-position: right 14px center;
-    }
-    .controls select option { background: #f6f5f1; color: #000; }
-
-    #row-count {
-      color: var(--text-dim);
-      font-size: 13px;
-      font-weight: 500;
-      white-space: nowrap;
-      margin-left: auto;
-      font-variant-numeric: tabular-nums;
-    }
-
-    .table-scroll {
-      max-width: calc(1440px - 2 * var(--margin));
-      margin: 0 auto 48px;
-      width: calc(100% - 2 * var(--margin));
-      overflow-x: auto;
-      -webkit-overflow-scrolling: touch;
-      background: var(--surface);
-      border-top: 1.5px solid #cecdc9;
-      border-left: 1.5px solid #cecdc9;
-    }
-
-    .screener-table {
-      width: 100%;
-      border-collapse: collapse;
-      font-size: 14px;
-      font-variant-numeric: tabular-nums;
-    }
-
-    .screener-table thead th {
-      position: sticky;
-      top: 0;
-      background: var(--surface2);
-      z-index: 10;
-      cursor: pointer;
-      user-select: none;
-      padding: 12px 14px;
-      text-align: left;
-      color: var(--text-dim);
-      font-weight: 600;
-      font-size: 11px;
-      text-transform: uppercase;
-      letter-spacing: 0.06em;
-      white-space: nowrap;
-    }
-    .screener-table thead th[data-col="current_price"],
-    .screener-table thead th[data-col="intrinsic_value"] { text-align: right; }
-
-    .screener-table thead th:hover,
-    .screener-table thead th[data-sort] {
-      color: var(--text-bright);
-    }
-
+    /* ── Table ── */
+    .table-scroll { margin: 22px var(--gutter) 72px; overflow-x: auto; -webkit-overflow-scrolling: touch; }
+    .screener-table { width: 100%; border-collapse: collapse; font-size: 17px; font-variant-numeric: tabular-nums; }
+    .screener-table th, .screener-table td { padding: 0 12px; text-align: left; white-space: nowrap; }
+    .screener-table th:first-child, .screener-table td:first-child { padding-left: 0; }
+    .screener-table thead th { padding-top: 8px; padding-bottom: 10px; border-bottom: 3px solid var(--ink); vertical-align: bottom; font-size: 16px; font-weight: 500; line-height: 1.2; color: var(--ink-2); cursor: pointer; user-select: none; }
+    .screener-table thead th[data-col="current_price"], .screener-table thead th[data-col="intrinsic_value"] { text-align: right; }
+    .screener-table thead th:hover, .screener-table thead th[data-sort] { color: var(--ink); }
+    .screener-table thead th[data-sort] { font-weight: 600; }
     /* A no-break space, so the arrow stays with the last word of a wrapped header */
-    .screener-table thead th[data-sort="asc"]::after {
-      content: '\00a0\2191';
-      color: var(--ink);
-    }
+    .screener-table thead th[data-sort="asc"]::after { content: '\00a0\2191'; }
+    .screener-table thead th[data-sort="desc"]::after { content: '\00a0\2193'; }
+    .screener-table tbody tr { cursor: pointer; }
+    .screener-table td { height: 48px; border-bottom: 1px solid var(--line); }
+    .screener-table tbody tr:hover td { background: var(--mist); }
+    .screener-table tbody tr:hover .td-company { text-decoration: underline; text-decoration-thickness: 2px; text-underline-offset: 4px; }
+    .screener-table .td-ticker { font-weight: 600; }
+    .td-company { max-width: 215px; overflow: hidden; text-overflow: ellipsis; }
+    .screener-table .td-number { text-align: right; }
+    .td-dim { color: var(--ink-2); }
+    tr.is-flagged .td-number, tr.is-flagged .td-company { color: var(--ink-2); }
+    .empty-row td { padding: 44px 0; cursor: default; }
+    .screener-table tbody tr.empty-row:hover td { background: none; }
 
-    .screener-table thead th[data-sort="desc"]::after {
-      content: '\00a0\2193';
-      color: var(--ink);
-    }
-
-    .screener-table tbody tr {
-      cursor: pointer;
-    }
-
-    .screener-table tbody tr:nth-child(odd) td {
-      background: var(--bg);
-    }
-
-    .screener-table tbody tr:hover td {
-      background: var(--surface2);
-    }
-
-    .screener-table td {
-      padding: 0 14px;
-      height: 44px;
-      white-space: nowrap;
-    }
-
-    .td-ticker {
-      font-weight: 700;
-      color: var(--text-bright);
-      font-size: 14px;
-    }
-
-    .td-company {
-      color: var(--text);
-      max-width: 190px;
-      overflow: hidden;
-      text-overflow: ellipsis;
-    }
-
-    .td-number {
-      text-align: right;
-      font-variant-numeric: tabular-nums;
-      color: var(--text-bright);
-    }
-
-    .td-dim {
-      color: var(--text-dim);
-    }
-
-    /* Discount bar (teal = trades below intrinsic value, hatched = above) */
-    .td-discount { min-width: 172px; }
-    .disc-bar {
-      display: flex;
-      align-items: center;
-      gap: 10px;
-    }
-    .disc-track {
-      flex: 1;
-      min-width: 64px;
-      height: 10px;
-      background: var(--border);
-      display: block;
-      position: relative;
-    }
-    .disc-track::after {
-      content: "";
-      position: absolute;
-      inset: 0 auto 0 0;
-      width: var(--w);
-      background: var(--tint);
-    }
-    .disc-bar.over .disc-track::after {
-      background: repeating-linear-gradient(135deg, #444443 0 1.5px, transparent 1.5px 4px);
-    }
-    .disc-num {
-      font-weight: 600;
-      min-width: 62px;
-      text-align: right;
-    }
+    /* Discount bar: cobalt when the price is below intrinsic value, crimson when above */
+    .td-discount { min-width: 170px; }
+    .disc-bar { display: flex; align-items: center; gap: 12px; }
+    .disc-track, .q-track { display: block; position: relative; background: var(--line); }
+    .disc-track { flex: 1; min-width: 64px; height: 14px; }
+    .disc-track::after, .q-track::after { content: ""; position: absolute; inset: 0 auto 0 0; width: var(--w); background: var(--cobalt); }
+    .disc-bar.over .disc-track::after { background: var(--crimson); }
+    .disc-num { min-width: 66px; font-weight: 600; text-align: right; }
     /* A table cannot reorder its columns, so the Discount % column is in the
-       markup twice and one is shown: .col-disc-wide in its place after Intrinsic
+       markup twice and one is shown: the wide copy in its place after Intrinsic
        Value, and .col-disc-phone beside the company at phone widths, where the
        column the list is ranked by would otherwise start off screen. */
     .col-disc-phone { display: none; }
@@ -301,358 +170,100 @@
     .screener-table.cols-quality .col-v { display: none; }
     /* Equal shares of the table, so the six columns read as one grid. The two
        longer headers are set on two lines in the markup. */
-    .screener-table thead th.col-q { width: 11%; line-height: 1.25; }
-    .q-cell {
-      display: flex;
-      align-items: center;
-      gap: 8px;
-    }
-    .q-track {
-      flex: none;
-      width: 48px;
-      height: 8px;
-      background: var(--border);
-      display: block;
-      position: relative;
-    }
-    .q-track::after {
-      content: "";
-      position: absolute;
-      inset: 0 auto 0 0;
-      width: var(--w);
-      background: var(--tint);
-    }
+    .screener-table thead th.col-q { width: 11.5%; }
+    .q-cell { display: flex; align-items: center; gap: 10px; }
+    .q-track { flex: none; width: 56px; height: 12px; }
     /* No score, no bar: an empty track would read as a score of zero */
     .q-track.none { visibility: hidden; }
-    .q-num {
-      min-width: 30px;
-      text-align: right;
-      font-weight: 600;
-      color: var(--text-bright);
-    }
-    .q-num.none { font-weight: 400; color: var(--text-dim); }
+    .q-num { min-width: 30px; text-align: right; font-weight: 600; }
+    .q-num.none { font-weight: 400; color: var(--ink-2); }
 
-    /* Valuation badges */
-    .badge,
-    .moat-badge {
-      border-radius: 0;
-      padding: 4px 10px;
-      font-size: 12px;
-      font-weight: 600;
-      line-height: 1.3;
-      white-space: nowrap;
-      display: inline-block;
-    }
+    /* Valuation: a swatch from the heat map's scale and the words */
+    .badge { display: inline-block; padding-left: 22px; background: linear-gradient(var(--c), var(--c)) 0 50% / 13px 13px no-repeat; }
+    .badge-highly-undervalued   { --c: #2337e0; }
+    .badge-slightly-undervalued { --c: #8f9bf2; }
+    .badge-fairly-valued        { --c: #d9ddf0; }
+    .badge-slightly-overvalued  { --c: #e58a98; }
+    .badge-highly-overvalued    { --c: #c4122f; }
+    .badge-low-confidence       { --c: #ffc21a; }
+    .badge-na                   { padding-left: 0; background: none; color: var(--ink-2); }
+    /* A reason is longer than a verdict: it may take two lines */
+    .is-flagged .badge { max-width: 240px; white-space: normal; line-height: 1.2; vertical-align: middle; }
+    .moat-badge { color: inherit; text-decoration-thickness: 1px; text-underline-offset: 4px; }
+    .moat-badge:hover { text-decoration-thickness: 3px; }
+    .moat-wide { font-weight: 600; }
+    .moat-na { color: var(--ink-2); cursor: default; }
 
-    .badge-highly-undervalued   { background: rgba(23, 96, 58, 0.18); color: var(--green); }
-    .badge-slightly-undervalued { background: rgba(23, 96, 58, 0.08); color: var(--green); }
-    .badge-fairly-valued        { background: var(--yellow-bg); color: var(--yellow); }
-    .badge-slightly-overvalued  { background: rgba(163, 39, 31, 0.07); color: var(--red); }
-    .badge-highly-overvalued    { background: rgba(163, 39, 31, 0.16); color: var(--red); }
-    .badge-na                   { background: var(--surface2); color: var(--text-dim); }
-    .badge-low-confidence       { background: var(--yellow-bg); color: var(--yellow); }
-
-    /* Rating tabs: which results the model stands behind */
-    .rating-bar {
-      max-width: 1440px;
-      margin: 0 auto;
-      padding: 0 var(--margin) 14px;
-      display: flex;
-      align-items: center;
-      gap: 8px 14px;
-      flex-wrap: wrap;
-    }
-    .rating-tabs { display: flex; flex-wrap: wrap; }
-    .rating-tabs button {
-      height: 38px;
-      padding: 0 16px;
-      font: 600 13px/1 inherit;
-      font-family: inherit;
-      background: var(--paper);
-      color: var(--ink);
-      border: 1.5px solid var(--ink);
-      margin-right: -1.5px;
-      cursor: pointer;
-    }
-    .rating-tabs button[aria-pressed="true"] { background: var(--ink); color: var(--inverse-text); }
-    .rating-tabs button:focus-visible { outline: 2px solid var(--ink); outline-offset: 2px; position: relative; }
-    .rating-note { font-size: 13px; color: var(--text-dim); flex: 1 1 320px; }
-    .empty-row td { text-align: center; color: var(--text-dim); padding: 36px 12px; cursor: default; }
-
-    /* ── View and size toggles, and the quality chips (same look as the rating tabs) ── */
-    .seg { display: flex; flex: 0 0 auto; }
-    .seg button,
-    .qf-chips button {
-      height: 44px;
-      padding: 0 16px;
-      font: 600 13px/1 inherit;
-      font-family: inherit;
-      background: var(--paper);
-      color: var(--ink);
-      border: 1.5px solid var(--ink);
-      margin-right: -1.5px;
-      cursor: pointer;
-      white-space: nowrap;
-    }
-    .seg button[aria-pressed="true"],
-    .qf-chips button[aria-pressed="true"] { background: var(--ink); color: var(--inverse-text); }
-    .seg button:focus-visible,
-    .qf-chips button:focus-visible { outline: 2px solid var(--ink); outline-offset: 2px; position: relative; }
-    .seg.small button,
-    .qf-chips button { height: 32px; padding: 0 12px; font-size: 12px; }
-
-    /* ── Quality filter: chips that can be pressed together, so they stand apart ── */
-    .quality-filter {
-      flex: 1 1 100%;
-      min-width: 0;
-      display: flex;
-      align-items: center;
-      gap: 8px 12px;
-      flex-wrap: wrap;
-      font-size: 13px;
-      color: var(--text-dim);
-    }
-    .qf-label { font-weight: 500; white-space: nowrap; }
-    .qf-chips { display: flex; gap: 6px; flex-wrap: wrap; min-width: 0; }
-    .qf-chips button { margin-right: 0; }
-    .qf-clear {
-      padding: 0;
-      border: 0;
-      background: none;
-      cursor: pointer;
-      font-family: inherit;
-      font-size: 13px;
-      font-weight: 500;
-      color: var(--ink);
-      text-decoration: underline;
-      text-decoration-thickness: 1.5px;
-      text-underline-offset: 3px;
-    }
-    .qf-clear:hover { text-decoration-thickness: 2.5px; }
-    .qf-note { flex: 1 1 260px; font-size: 12px; }
-
-    /* ── Columns switch, at the end of the rating bar ── */
-    .col-toggle {
-      display: flex;
-      align-items: center;
-      gap: 6px 8px;
-      flex-wrap: wrap;
-      margin-left: auto;
-      font-size: 12px;
-      color: var(--text-dim);
-    }
-    .sort-note { margin-right: 8px; white-space: nowrap; }
-    .sort-note:empty { display: none; }
-
-    /* ── Sector strip: one block per sector, coloured by median discount ── */
-    .strip-caption,
-    .table-caption,
-    .sector-row {
-      max-width: calc(1440px - 2 * var(--margin));
-      width: calc(100% - 2 * var(--margin));
-      margin-left: auto;
-      margin-right: auto;
-    }
-    .strip-caption,
-    .table-caption { margin-bottom: 6px; font-size: 12px; color: var(--text-dim); }
-    /* The tooltip hint is for pointers that can hover */
-    .if-hover { display: none; }
-    @media (hover: hover) { .if-hover { display: inline; } }
-    .sector-row { display: flex; gap: 2px; margin-bottom: 14px; }
-    .sector-strip {
-      flex: 1 1 auto;
-      min-width: 0;
-      display: flex;
-      gap: 2px;
-      overflow-x: auto;
-      overflow-y: hidden;
-      -webkit-overflow-scrolling: touch;
-    }
-    .sector-strip button {
-      flex: 1 1 0;
-      min-width: 96px;
-      height: 76px;
-      padding: 7px 8px;
-      border: 0;
-      cursor: pointer;
-      text-align: left;
-      font-family: inherit;
-      color: var(--ink);
-      display: flex;
-      flex-direction: column;
-      justify-content: space-between;
-    }
-    .sector-strip button .nm { font-size: 11px; font-weight: 600; line-height: 1.15; }
-    .sector-strip button .md { font-size: 17px; font-weight: 500; line-height: 1; letter-spacing: -.02em; font-variant-numeric: tabular-nums; }
-    .sector-strip button .md small { display: block; font-size: 11px; font-weight: 500; letter-spacing: 0; opacity: .8; margin-top: 4px; }
-    .sector-strip button.hm-u3, .sector-strip button.hm-o3 { color: #fcfcfd; }
-    .sector-strip button[aria-pressed="true"] { box-shadow: inset 0 0 0 2.5px var(--ink); }
-    .sector-strip button:hover { box-shadow: inset 0 0 0 1.5px var(--ink); }
-    .sector-strip button:focus-visible { outline: 2px solid var(--ink); outline-offset: -4px; }
-    .open-map {
-      flex: 0 0 auto;
-      min-width: 118px;
-      padding: 0 14px;
-      border: 0;
-      cursor: pointer;
-      background: var(--ink);
-      color: var(--inverse-text);
-      font: 600 13px/1.25 inherit;
-      font-family: inherit;
-      text-align: left;
-    }
-    .open-map:hover { background: #000; }
-    .open-map:focus-visible { outline: 2px solid var(--ink); outline-offset: 2px; }
-    @media (max-width: 640px) {
-      /* The strip scrolls sideways; the map button gets its own full-width line */
-      .sector-row { flex-direction: column; gap: 8px; }
-      .open-map { height: 40px; text-align: center; }
-    }
-
-    /* ── Sector heat map ── */
-    .map-bar {
-      max-width: 1440px;
-      margin: 0 auto;
-      padding: 0 var(--margin) 14px;
-      display: flex;
-      align-items: center;
-      gap: 10px 20px;
-      flex-wrap: wrap;
-    }
-    .map-legend { display: flex; align-items: center; gap: 4px 12px; flex-wrap: wrap; font-size: 12px; color: var(--text-dim); flex: 1 1 420px; }
-    .map-legend .scale { display: flex; align-items: center; gap: 6px; }
-    .map-legend .scale i { display: block; width: 22px; height: 12px; }
-    .map-legend .key { display: flex; align-items: center; gap: 6px; white-space: nowrap; }
-    .map-legend .key i { display: block; width: 14px; height: 12px; box-shadow: inset 0 0 0 1px var(--border); }
-    .map-size { display: flex; align-items: center; gap: 8px; font-size: 12px; color: var(--text-dim); }
-
-    #map-wrap {
-      max-width: calc(1440px - 2 * var(--margin));
-      width: calc(100% - 2 * var(--margin));
-      margin: 0 auto 48px;
-      position: relative;
-    }
-    #heatmap { position: relative; height: clamp(520px, 72vh, 780px); background: var(--bg); }
+    /* ── Heat map ── */
+    .map-bar { padding: 26px var(--gutter) 0; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px 28px; font-size: 16px; }
+    .map-legend { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 22px; }
+    .map-legend .scale { display: flex; align-items: center; white-space: nowrap; }
+    .map-legend .scale span:first-child { margin-right: 8px; } .map-legend .scale span:last-child { margin-left: 8px; }
+    .map-legend .scale i { width: clamp(14px, 4vw, 26px); height: 18px; }
+    .map-legend .key { display: flex; align-items: center; gap: 8px; white-space: nowrap; }
+    .map-legend .key i { width: 18px; height: 18px; box-shadow: inset 0 0 0 1px var(--line); }
+    .map-size { display: flex; align-items: center; gap: 12px; }
+    #map-wrap { position: relative; margin: 18px var(--gutter) 72px; }
+    #heatmap { position: relative; height: clamp(560px, 76vh, 860px); }
+    #heatmap .no-match { padding: 48px 0; }
     .hm-sector { position: absolute; }
     .hm-sector-head {
-      position: absolute; left: 0; right: 0; top: 0; height: 20px;
+      position: absolute; left: 0; top: 0; width: calc(100% - 2px); height: 26px; padding: 0 7px;
       display: flex; align-items: center; justify-content: space-between; gap: 8px;
-      padding: 0 5px;
-      font: 600 11px/1 inherit; font-family: inherit; letter-spacing: .02em;
-      background: var(--ink); color: var(--inverse-text);
-      border: 0; cursor: pointer; width: 100%; text-align: left;
-      white-space: nowrap; overflow: hidden;
+      border: 0; background: var(--ink); color: var(--white); font-size: 15px; font-weight: 500; line-height: 1; text-align: left; white-space: nowrap; overflow: hidden;
     }
-    .hm-sector-head span:first-child { overflow: hidden; text-overflow: ellipsis; }
-    .hm-sector-head span:last-child { font-weight: 500; opacity: .85; flex: none; }
-    .hm-sector-head:focus-visible { outline: 2px solid var(--tint); outline-offset: -2px; }
+    .hm-sector-head:hover { background: var(--ink-2); }
+    .hm-sector-head span:first-child { overflow: hidden; text-overflow: ellipsis; line-height: 1.3; }
+    .hm-sector-head span:last-child { flex: none; font-weight: 400; }
+    .hm-sector-head:focus-visible { outline-color: var(--sun); outline-offset: -3px; }
     .hm-cell {
-      position: absolute;
-      display: flex; flex-direction: column; align-items: center; justify-content: center;
-      overflow: hidden; text-decoration: none; text-align: center;
-      box-shadow: inset 0 0 0 1px var(--bg);
-      color: var(--ink);
-      font-variant-numeric: tabular-nums;
+      position: absolute; display: flex; flex-direction: column; align-items: center; justify-content: center;
+      overflow: hidden; text-align: center; text-decoration: none; color: var(--ink);
+      border: 0 solid var(--white); border-width: 0 2px 2px 0; background-clip: padding-box; font-variant-numeric: tabular-nums;
     }
-    .hm-cell b { font-weight: 700; line-height: 1.05; }
-    .hm-cell span { font-weight: 500; line-height: 1.1; margin-top: 2px; }
-    .hm-cell:hover, .hm-cell:focus-visible { box-shadow: inset 0 0 0 2px var(--ink); outline: none; z-index: 2; }
-    .hm-u3 { background: #17603a; color: #fcfcfd; }
-    .hm-u2 { background: #709c83; }
-    .hm-u1 { background: #b8cbbe; }
-    .hm-0  { background: #e4e3df; }
-    .hm-o1 { background: #dfbbb6; }
-    .hm-o2 { background: #c47973; }
-    .hm-o3 { background: #a3271f; color: #fcfcfd; }
-    .hm-flag { background: repeating-linear-gradient(135deg, #cfcec9 0 1.5px, #edece7 1.5px 5px); color: var(--text-dim); }
-    .hm-nr   { background: #edece7; color: var(--text-dim); }
-    #map-tip {
-      position: absolute; z-index: 5; pointer-events: none; display: none;
-      width: 250px; padding: 10px 12px;
-      background: var(--ink); color: var(--inverse-text);
-      font-size: 12px; line-height: 1.45;
-    }
-    #map-tip strong { display: block; font-size: 13px; font-weight: 600; }
-    #map-tip .tip-dim { opacity: .75; }
+    .hm-cell b { font-weight: 600; line-height: 1.05; }
+    .hm-cell span { line-height: 1.1; margin-top: 2px; }
+    .hm-cell:hover, .hm-cell:focus-visible { outline: 3px solid var(--ink); outline-offset: -3px; z-index: 2; }
+    .hm-u3 { background-color: #2337e0; color: var(--white); }
+    .hm-u2 { background-color: #8f9bf2; }
+    .hm-u1 { background-color: #cbd1fa; }
+    .hm-0  { background-color: #e9ebf5; }
+    .hm-o1 { background-color: #f7cfd5; }
+    .hm-o2 { background-color: #e58a98; }
+    .hm-o3 { background-color: #c4122f; color: var(--white); }
+    .hm-flag { background-image: repeating-linear-gradient(135deg, #c9cee6 0 1.5px, transparent 1.5px 6px); color: var(--ink-2); }
+    .hm-nr   { background-color: #fafbfe; color: var(--ink-2); }
+    #map-tip { position: absolute; z-index: 5; display: none; pointer-events: none; width: 280px; padding: 14px 16px; background: var(--ink); color: var(--white); font-size: 16px; line-height: 1.4; }
+    #map-tip strong { display: block; font-size: 18px; font-weight: 600; line-height: 1.2; }
     #map-tip .tip-row { display: flex; justify-content: space-between; gap: 12px; font-variant-numeric: tabular-nums; }
-    @media (max-width: 640px) {
-      #heatmap { height: 1180px; }
-      #map-wrap { margin-bottom: 24px; }
-      .seg button { height: 40px; padding: 0 12px; }
-    }
-    tr.is-flagged .td-number, tr.is-flagged .td-company { color: var(--text-dim); }
+    #map-tip .tip-dim { color: #c9cbe6; }
 
-    /* Moat badges */
-    .moat-badge {
-      cursor: pointer;
-      text-decoration: none;
-    }
-    .moat-badge:hover {
-      text-decoration: underline;
-      text-decoration-thickness: 1.5px;
-      text-underline-offset: 3px;
-    }
-    .moat-wide        { background: rgba(23, 96, 58, 0.18); color: var(--green); }
-    .moat-wide-narrow { background: rgba(23, 96, 58, 0.08); color: var(--green); }
-    .moat-narrow      { background: var(--yellow-bg); color: var(--yellow); }
-    .moat-narrow-none { background: rgba(163, 39, 31, 0.07); color: var(--red); }
-    .moat-none        { background: rgba(163, 39, 31, 0.16); color: var(--red); }
-    .moat-na          { background: transparent; color: var(--text-dim); cursor: default; padding-left: 0; }
-    .moat-na:hover    { text-decoration: none; }
-
-    /* Error and empty states */
-    #error-state,
-    #loading-state {
-      max-width: calc(1440px - 2 * var(--margin));
-      width: calc(100% - 2 * var(--margin));
-      margin: 0 auto 48px;
-      text-align: left;
-      padding: 40px 28px;
-      color: var(--text-dim);
-      background: var(--surface);
-      box-shadow: inset 0 1.5px 0 #cecdc9, inset 1.5px 0 0 #cecdc9;
-    }
-
-    #error-state p {
-      font-size: 18px;
-      font-weight: 500;
-      color: var(--text-bright);
-      margin-bottom: 6px;
-    }
-
-    #error-state .error-detail {
-      font-size: 14px;
-      font-weight: 400;
-      color: var(--text-dim);
-      margin-bottom: 0;
-    }
-
-    #loading-state {
-      font-size: 14px;
-      font-weight: 500;
-    }
-
-    /* ── Accessibility utilities ── */
-    .sr-only {
-      position: absolute;
-      width: 1px; height: 1px;
-      padding: 0; margin: -1px;
-      overflow: hidden;
-      clip: rect(0,0,0,0);
-      white-space: nowrap;
-      border: 0;
-    }
-    :focus-visible {
-      outline: 2px solid var(--ink);
-      outline-offset: 2px;
-    }
+    /* ── Loading and errors ── */
+    #error-state, #loading-state { margin: 40px var(--gutter) 72px; padding: 36px 32px; background: var(--mist); }
+    #error-state p { font-size: 22px; font-weight: 500; }
+    #error-state .error-detail { margin-top: 6px; font-size: 17px; font-weight: 400; color: var(--ink-2); }
 
     /* Keep the Moat column (last) on screen: drop secondary columns as the
        window narrows, before the table outgrows its container. */
-    @media (max-width: 1480px) { .col-sector { display: none; } }
-    @media (max-width: 1230px) { .col-method { display: none; } }
-    /* Six bars no longer fit: the scores stand alone */
-    @media (max-width: 1100px) { .q-track { display: none; } }
+    @media (max-width: 1400px) { .sector-strip small { font-size: 14px; } .sector-strip .nm { font-size: 15px; } }
+    @media (max-width: 1320px) { .sector-strip .nm { font-size: 14px; } }
+    @media (max-width: 1640px) { .col-sector { display: none; } }
+    @media (max-width: 1400px) { .col-method { display: none; } }
+    /* The bars no longer fit: the figures stand alone */
+    @media (max-width: 1100px) {
+      .q-track, .disc-track { display: none; }
+      .td-discount { min-width: 0; }
+      .screener-table { font-size: 16px; }
+      .screener-table th, .screener-table td { padding: 0 9px; }
+    }
+
+    /* The sectors scroll sideways once their names no longer fit side by side */
+    @media (max-width: 1100px) {
+      .sector-strip { margin-right: calc(-1 * var(--margin)); padding-right: var(--margin); padding-bottom: 14px; overflow-x: auto; -webkit-overflow-scrolling: touch; }
+      .sector-strip button { flex: 0 0 116px; }
+      .sector-strip .nm { font-size: 16px; }
+      .sector-strip button:focus-visible { outline-offset: -3px; }
+    }
 
     /* Mobile: hide sector, method, and moat columns */
     @media (max-width: 640px) {
@@ -661,50 +272,56 @@
       .col-moat {
         display: none;
       }
-
-      header {
-        padding-top: 20px;
-        grid-template-columns: minmax(0, 1fr);
-        row-gap: 8px;
-      }
-      .back-link { margin-bottom: 6px; }
-
-      .controls {
-        padding-top: 18px;
-        padding-bottom: 14px;
-        gap: 8px;
-      }
+      .top { padding-top: 20px; padding-bottom: 24px; }
+      .open-map { height: 44px; font-size: 17px; }
+      .strip-caption { margin-top: 22px; font-size: 16px; }
+      .plot { height: 112px; }
+      .controls { padding-top: 24px; gap: 8px; }
       .controls input[type="text"] { flex: 1 1 100%; min-width: 0; }
-      .controls select { flex: 1 1 0; min-width: 0; }
+      .controls select { flex: 1 1 0; min-width: 0; padding-left: 12px; padding-right: 34px; background-position: right 12px center; }
       #row-count { margin-left: 0; flex-basis: 100%; }
-      /* The chips scroll sideways on one line, as the sector strip does */
+      /* The chips scroll sideways on one line, as the sectors do */
       .qf-label { flex-basis: 100%; }
-      .qf-chips { flex: 1 1 100%; flex-wrap: nowrap; overflow-x: auto; -webkit-overflow-scrolling: touch; }
-      .qf-chips button { flex: none; height: 40px; }
+      .qf-chips { flex: 1 1 100%; flex-wrap: nowrap; margin-right: calc(-1 * var(--margin)); padding: 0 var(--margin) 10px 0; overflow-x: auto; -webkit-overflow-scrolling: touch; }
+      .qf-chips button { flex: none; height: 42px; }
       .qf-chips button:focus-visible { outline-offset: -4px; }
-      .col-toggle { margin-left: 0; }
+      .rating-bar { padding-top: 26px; }
+      .rating-tabs { gap: 2px 20px; }
+      .rating-tabs button { font-size: 18px; border-bottom-width: 4px; }
 
-      .table-scroll { margin-bottom: 24px; }
-      .screener-table { font-size: 13px; }
-      .screener-table td, .screener-table thead th { padding-left: 10px; padding-right: 10px; }
+      .table-scroll { margin-right: 0; margin-bottom: 40px; }
+      .screener-table { font-size: 16px; }
+      .screener-table td, .screener-table thead th { padding-left: 8px; padding-right: 8px; }
       /* Ticker, company and Discount % make the first screen; the rest scrolls sideways.
-         The company gives up width below 375px so the three still fit at 320px. */
+         The company gives up width on narrow phones so the three still fit at 320px. */
       .screener-table.cols-valuation .col-disc-phone { display: table-cell; }
       .col-disc-wide { display: none; }
-      .td-company { max-width: min(150px, calc(100vw - 2 * var(--margin) - 186px)); }
+      .td-company { max-width: min(170px, calc(100vw - var(--margin) - 186px)); }
       .td-discount { min-width: 0; }
       .disc-track { display: none; }
       .disc-num { min-width: 0; }
+      #heatmap { height: 1240px; }
+      #map-wrap { margin-bottom: 32px; }
     }
-</style>
+  </style>
 </head>
 <body>
-  <a href="#table-wrap" style="position:absolute;top:-100%;left:16px;z-index:10000;padding:8px 16px;background:#141414;color:#fcfcfd;font-weight:600;border-radius:0;text-decoration:none;" onfocus="this.style.top='8px'" onblur="this.style.top='-100%'">Skip to screener</a>
+  <a href="#table-wrap" class="skip-nav">Skip to screener</a>
 
-  <header>
-    <a href="javascript:void(0)" class="back-link" id="back-to-portfolio">&larr; Portfolio</a>
-    <h1>S&amp;P 500 Stock Screener</h1>
-    <p id="last-updated" class="subtitle">Loading data&hellip;</p>
+  <header class="top">
+    <a href="../../index.html" class="back-link" id="back-to-portfolio">All projects</a>
+    <div class="title-row">
+      <div>
+        <h1>S&amp;P 500 Stock Screener</h1>
+        <p id="last-updated" class="subtitle">Loading data&hellip;</p>
+      </div>
+      <button type="button" class="open-map" id="open-map" style="display:none;">Open the heat map</button>
+      <div id="view-toggle" style="display:none;">
+        <button type="button" data-view="table">Back to the table</button>
+      </div>
+    </div>
+    <p class="strip-caption" id="strip-caption" style="display:none;">Median discount to intrinsic value by sector, rated stocks only. A bar above the line means the model values the sector above its share prices. Pick a sector to filter the table.</p>
+    <div class="sector-strip" id="sector-strip" role="group" aria-label="Sectors by median discount" style="display:none;"></div>
   </header>
 
   <div class="controls">
@@ -712,11 +329,11 @@
     <input type="text" id="search" placeholder="Search ticker or company&hellip;" autocomplete="off" />
     <label for="sector-filter" class="sr-only">Filter by sector</label>
     <select id="sector-filter">
-      <option value="">All Sectors</option>
+      <option value="">All sectors</option>
     </select>
     <label for="moat-filter" class="sr-only">Filter by moat</label>
     <select id="moat-filter">
-      <option value="">All Moats</option>
+      <option value="">All moats</option>
       <option value="Wide">Wide</option>
       <option value="Wide-Narrow">Wide-Narrow</option>
       <option value="Narrow">Narrow</option>
@@ -724,9 +341,6 @@
       <option value="None">None</option>
     </select>
     <span id="row-count" aria-live="polite"></span>
-    <div class="seg" id="view-toggle" style="display:none;">
-      <button type="button" data-view="table">&larr; Back to table</button>
-    </div>
     <div class="quality-filter" id="quality-filter" style="display:none;" role="group" aria-labelledby="qf-label">
       <span class="qf-label" id="qf-label">Scores <span id="qf-threshold"></span> or more on</span>
       <div class="qf-chips" id="qf-chips">
@@ -740,12 +354,6 @@
       <button type="button" class="qf-clear" id="qf-clear" hidden>Clear</button>
       <span class="qf-note" id="qf-note" aria-live="polite"></span>
     </div>
-  </div>
-
-  <p class="strip-caption" id="strip-caption" style="display:none;">Median discount to intrinsic value by sector, rated stocks only. Click a sector to filter.</p>
-  <div class="sector-row" id="sector-row" style="display:none;">
-    <div class="sector-strip" id="sector-strip" role="group" aria-label="Sectors by median discount"></div>
-    <button type="button" class="open-map" id="open-map">Open the heat map &rarr;</button>
   </div>
 
   <div class="rating-bar" id="rating-bar" style="display:none;">
@@ -804,7 +412,7 @@
           <!-- Discount % at phone widths (see .col-disc-phone); its place on wider screens is after Intrinsic Value -->
           <th data-col="discount_pct" class="col-v col-disc-phone">Discount %</th>
           <th data-col="current_price" class="col-v">Price</th>
-          <th data-col="intrinsic_value" class="col-v">Intrinsic Value</th>
+          <th data-col="intrinsic_value" class="col-v">Intrinsic value</th>
           <th data-col="discount_pct" class="col-v col-disc-wide">Discount %</th>
           <th data-col="method" class="col-v col-method">Basis</th>
           <th data-col="valuation_label" class="col-v">Valuation</th>
@@ -907,6 +515,11 @@
 
     function fmtMethod(val) {
       return { ocf: 'Operating cash flow', fcf: 'Free cash flow', ni: 'Earnings' }[val] || '—';
+    }
+
+    // "Highly Undervalued" in the data, "Highly undervalued" on the page
+    function sentenceCase(label) {
+      return label === 'N/A' ? label : label.charAt(0) + label.slice(1).toLowerCase();
     }
 
     function labelToSlug(label) {
@@ -1064,7 +677,7 @@
         td.textContent = fmtDiscount(stock.discount_pct);
         return td;
       }
-      // Presentation only: bar (teal = below intrinsic value, hatched = above) + the same figure
+      // Presentation only: bar (cobalt = below intrinsic value, crimson = above) + the same figure
       var discBar = document.createElement('div');
       discBar.className = 'disc-bar' + (stock.discount_pct < 0 ? ' over' : '');
       var discTrack = document.createElement('span');
@@ -1152,7 +765,7 @@
         var rating = ratingOf(stock);
         if (rating === 'rated') {
           badge.className = 'badge badge-' + labelToSlug(stock.valuation_label);
-          badge.textContent = valLabel;
+          badge.textContent = sentenceCase(valLabel);
         } else {
           // Flagged or unrated: say why instead of showing a verdict.
           tr.className = 'is-flagged';
@@ -1230,7 +843,7 @@
     // ---------------------------------------------------------------------------
     var viewMode = 'table';   // 'table' | 'map'
     var sizeMode = 'cap';     // 'cap' (market cap) | 'equal'
-    var HEAD_H = 20;
+    var HEAD_H = 28;
 
     // Squarified treemap: lays items (each with a positive `value`) into a
     // rectangle so the cells stay as close to square as possible.
@@ -1308,7 +921,7 @@
       var wrap = document.getElementById('map-wrap');
       tip.textContent = '';
       var name = document.createElement('strong');
-      name.textContent = stock.ticker + ' · ' + stock.company_name;
+      name.textContent = stock.company_name + ' (' + stock.ticker + ')';
       tip.appendChild(name);
       var sub = document.createElement('div');
       sub.className = 'tip-dim';
@@ -1324,7 +937,7 @@
       var verdict = document.createElement('div');
       verdict.style.marginTop = '4px';
       verdict.textContent = rating === 'rated'
-        ? (stock.valuation_label || '')
+        ? sentenceCase(stock.valuation_label || '')
         : (rating === 'low_confidence' ? 'Low confidence: ' : 'Not rated: ') + reasonText(stock);
       tip.appendChild(verdict);
 
@@ -1355,7 +968,7 @@
 
       if (!stocks.length) {
         var empty = document.createElement('p');
-        empty.style.cssText = 'padding:48px 12px;text-align:center;color:var(--text-dim);';
+        empty.className = 'no-match';
         empty.textContent = filterText
           ? 'No stock matches "' + filterText + '". Check the ticker or clear the filters.'
           : 'No stocks match these filters.';
@@ -1400,7 +1013,7 @@
         var hMed = document.createElement('span');
         hMed.textContent = sec.median == null ? '' : 'median ' + signedPct(sec.median);
         head.appendChild(hName);
-        if (sr.w > 150) head.appendChild(hMed);
+        if (sr.w > 210) head.appendChild(hMed);
         head.title = sec.name + (sec.median == null ? '' :
           ': median discount ' + signedPct(sec.median) + ' across ' + sec.ratedCount + ' rated stocks') +
           (filterSector ? '. Click to show all sectors.' : '. Click to show only this sector.');
@@ -1448,9 +1061,9 @@
       });
     }
 
-    // Sector strip: one block per sector, ranked by the median discount of its
-    // rated stocks. A sector with fewer than five rated stocks shows no figure.
-    // It is the overview above the table and the way into the full heat map.
+    // Sector strip: one bar per sector, ranked by the median discount of its rated
+    // stocks and drawn up or down from the share price, as in the project's picture
+    // on the landing page. A sector with fewer than five rated stocks shows no figure.
     function renderStrip() {
       var strip = document.getElementById('sector-strip');
       strip.textContent = '';
@@ -1459,7 +1072,7 @@
         if (!s.sector || s.sector === 'N/A') return;
         (groups[s.sector] = groups[s.sector] || []).push(s);
       });
-      Object.keys(groups).map(function (name) {
+      var sectors = Object.keys(groups).map(function (name) {
         var rated = groups[name].filter(function (s) { return ratingOf(s) === 'rated' && s.discount_pct != null; });
         return {
           name: name, total: groups[name].length, rated: rated.length,
@@ -1469,17 +1082,32 @@
         if (a.med == null) return b.med == null ? a.name.localeCompare(b.name) : 1;
         if (b.med == null) return -1;
         return b.med - a.med;
-      }).forEach(function (r) {
+      });
+
+      // One scale for every bar. Each figure stands past the end of its bar, so
+      // the plot keeps LABEL pixels free above the tallest and below the lowest.
+      var LABEL = 30;
+      var meds = sectors.map(function (r) { return r.med || 0; });
+      var top = Math.max.apply(null, meds.concat(0)), low = Math.min.apply(null, meds.concat(0));
+      var room = 'calc(100% - ' + (low < 0 ? 2 * LABEL : LABEL) + 'px)';
+      strip.style.setProperty('--z', 'calc(' + LABEL + 'px + ' + room + ' * ' + (top / (top - low || 1)).toFixed(4) + ')');
+
+      sectors.forEach(function (r) {
         var b = document.createElement('button');
         b.type = 'button';
-        b.className = r.med == null ? 'hm-nr' : heatClass({ rating: 'rated', discount_pct: r.med });
+        b.className = r.med < 0 ? 'down' : 'up';
         b.setAttribute('aria-pressed', filterSector === r.name ? 'true' : 'false');
-        var nm = document.createElement('span'); nm.className = 'nm'; nm.textContent = r.name;
-        var md = document.createElement('span'); md.className = 'md';
+        var plot = document.createElement('span'); plot.className = 'plot';
+        plot.style.setProperty('--h', r.med == null ? '0px'
+          : 'calc(' + room + ' * ' + (Math.abs(r.med) / (top - low || 1)).toFixed(4) + ')');
+        var bar = document.createElement('i');
+        var md = document.createElement('b');
         md.textContent = r.med == null ? '—' : signedPct(r.med);
+        plot.appendChild(bar); plot.appendChild(md);
+        var nm = document.createElement('span'); nm.className = 'nm';
+        nm.textContent = r.name.replace('Communication', 'Communi\u00adcation');   // the one name too long for a narrow column
         var sm = document.createElement('small'); sm.textContent = r.rated + ' of ' + r.total + ' rated';
-        md.appendChild(sm);
-        b.appendChild(nm); b.appendChild(md);
+        b.appendChild(plot); b.appendChild(nm); b.appendChild(sm);
         b.title = r.name + ': ' + (r.med == null ? 'too few rated stocks for a median'
           : 'median discount ' + signedPct(r.med)) + ' (' + r.rated + ' of ' + r.total + ' stocks rated)';
         b.setAttribute('aria-label', b.title);
@@ -1495,7 +1123,8 @@
     function setView(mode) {
       viewMode = mode;
       var isMap = mode === 'map';
-      document.getElementById('sector-row').style.display = isMap ? 'none' : '';
+      document.getElementById('open-map').style.display = isMap ? 'none' : '';
+      document.getElementById('sector-strip').style.display = isMap ? 'none' : '';
       document.getElementById('strip-caption').style.display = isMap ? 'none' : '';
       document.getElementById('view-toggle').style.display = isMap ? '' : 'none';
       document.getElementById('table-wrap').style.display = isMap ? 'none' : '';
@@ -1739,7 +1368,8 @@
             document.getElementById('col-toggle').style.display = '';
           }
           document.getElementById('rating-bar').style.display = '';
-          document.getElementById('sector-row').style.display = '';
+          document.getElementById('open-map').style.display = '';
+          document.getElementById('sector-strip').style.display = '';
           document.getElementById('strip-caption').style.display = '';
           displayUpdatedAt(data.updated_at);
           populateSectors();
@@ -1837,11 +1467,8 @@
         });
       });
 
-      // --- Back-link to portfolio hub ---
-      document.getElementById('back-to-portfolio').addEventListener('click', function (e) {
-        e.preventDefault();
-        window.parent.postMessage({ type: 'navigate', project: null }, '*');
-      });
+      // --- Way back to the portfolio: inside it, the portfolio's own Back button does this ---
+      if (window.parent !== window) document.getElementById('back-to-portfolio').style.display = 'none';
     });
   </script>
 
