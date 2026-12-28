@@ -5,773 +5,226 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Stock Overview</title>
   <meta name="description" content="Stock overview from the S&amp;P 500 DCF screener: intrinsic value against the share price, seven valuation models compared, six quality scores and a financial snapshot." />
-  <meta name="theme-color" content="#edece7" />
+  <meta name="theme-color" content="#2337e0" />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=Host+Grotesk:wght@400..700&display=swap" rel="stylesheet" />
+  <link href="https://fonts.googleapis.com/css2?family=Jost:wght@400..600&display=swap" rel="stylesheet" />
   <!-- Model comparison chart: styles shared with the calculator (before the page's own, which adjust the card) -->
   <link rel="stylesheet" href="../../shared/model-comparison.css" />
   <style>
     *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
 
+    /* The landing page's palette (docs/index.html), as on the screener */
     :root {
-      --bg:           #edece7;
-      --surface:      #e4e3df;
-      --surface2:     #dad9d4;
-      --surface3:     #dad9d4;
-      --paper:        #f6f5f1;
-      --border:       #cecdc9;
-      --border-mid:   #cecdc9;
-      --accent:       #141414;
-      --accent-dim:   #141414;
-      --accent-glow:  #dad9d4;
-      --ink:          #141414;
-      --inverse-text: #fcfcfd;
-      --tint:         #0d5c63;
-      --green:        #17603a;
-      --green-bg:     rgba(23,96,58,.10);
-      --green-border: transparent;
-      --yellow:       #7a5200;
-      --yellow-bg:    rgba(122,82,0,.12);
-      --yellow-border:transparent;
-      --red:          #a3271f;
-      --red-bg:       rgba(163,39,31,.10);
-      --red-border:   transparent;
-      --text:         #272726;
-      --text-dim:     #444443;
-      --text-bright:  #000;
-      --font:         "Host Grotesk", "Helvetica Neue", Arial, sans-serif;
-      --mono:         var(--font);
-      --sans:         var(--font);
-      --display:      var(--font);
-      --radius:       0;
-      --margin:       clamp(16px, 5vw, 72px);
-      --inset:        inset 0 1.5px 0 #cecdc9, inset 1.5px 0 0 #cecdc9;
+      --white: #fff;
+      --ink: #17153b;
+      --ink-2: #45436a;
+      --cobalt: #2337e0;
+      --sun: #ffc21a;
+      --crimson: #c4122f;
+      --mist: #eef0f8;
+      --line: #d9ddf0;
+      --margin: clamp(24px, 5vw, 72px);
+      --gutter: max(var(--margin), calc((100% - 1584px) / 2 + var(--margin)));
+      --font: "Jost", "Futura", "Century Gothic", sans-serif;
     }
 
-    html { scroll-behavior: smooth; background: var(--bg); }
-
-    body {
-      font-family: var(--font);
-      font-size: 16px;
-      background: var(--bg);
-      color: var(--text);
-      line-height: 1.5;
-      min-height: 100vh;
-      -webkit-font-smoothing: antialiased;
-    }
-
-    ::selection { background: #000; color: #fcfcfd; }
-
-    a { color: var(--ink); text-decoration: underline; text-decoration-thickness: 1.5px; text-underline-offset: 3px; }
-    a:hover { text-decoration-thickness: 2.5px; }
-
-    /* ── Top nav ── */
-    .top-nav {
-      display: flex;
-      align-items: center;
-      gap: 14px;
-      padding: 0 max(var(--margin), calc((100% - 1440px) / 2 + var(--margin)));
-      height: 64px;
-      background: var(--bg);
-      position: sticky;
-      top: 0;
-      z-index: 200;
-    }
-    .nav-logo {
-      font-weight: 700;
-      font-size: 16px;
-      letter-spacing: -.02em;
-      color: var(--text-bright);
-      display: flex;
-      align-items: center;
-      gap: 10px;
-      white-space: nowrap;
-    }
-    .nav-logo-mark {
-      width: 26px; height: 26px;
-      background: var(--ink);
-      border-radius: 0;
-      display: grid;
-      place-items: center;
-      flex-shrink: 0;
-    }
-    .nav-logo-mark svg { display: block; width: 15px; height: 15px; }
-    .nav-divider { width: 1.5px; height: 18px; background: var(--border); margin: 0 2px; }
-    .nav-section { font-size: 14px; font-weight: 500; color: var(--text-dim); white-space: nowrap; }
-    .nav-ticker-label {
-      font-size: 13px;
-      font-weight: 700;
-      color: var(--text-bright);
-      background: var(--surface2);
-      padding: 3px 10px;
-      border-radius: 0;
-      font-variant-numeric: tabular-nums;
-    }
-    .nav-spacer { flex: 1; }
-    .btn-back {
-      display: inline-flex; align-items: center; justify-content: center; gap: 6px;
-      height: 38px;
-      padding: 0 16px;
-      background: transparent;
-      border: 1.5px solid var(--ink);
-      border-radius: 0;
-      font: 600 13px/1 var(--font);
-      color: var(--ink);
-      cursor: pointer;
-      transition: background .15s, color .15s;
-      text-decoration: none;
-      white-space: nowrap;
-    }
-    .btn-back:hover { background: var(--ink); color: var(--inverse-text); text-decoration: none; }
-
-    /* ── Container ── */
-    .container { max-width: 1440px; margin: 0 auto; padding: 12px var(--margin) 72px; }
-
-    /* ── Animations ── */
-    @keyframes fadeUp {
-      from { opacity: 0; transform: translateY(16px); }
-      to   { opacity: 1; transform: translateY(0); }
-    }
-    .anim { animation: fadeUp .5s ease both; }
-    .anim-1 { animation-delay: .05s; }
-    .anim-2 { animation-delay: .12s; }
-    .anim-3 { animation-delay: .19s; }
-    .anim-4 { animation-delay: .26s; }
-    .anim-5 { animation-delay: .33s; }
-    .anim-6 { animation-delay: .40s; }
+    html { background: var(--white); }
+    body { font: 400 17px/1.45 var(--font); color: var(--ink); background: var(--white); min-height: 100vh; -webkit-font-smoothing: antialiased; }
+    ::selection { background: var(--ink); color: var(--white); }
+    a { color: inherit; text-decoration-thickness: 2px; text-underline-offset: 5px; }
+    a:hover { text-decoration-thickness: 4px; }
+    button { font-family: inherit; color: inherit; border-radius: 0; cursor: pointer; }
+    :focus-visible { outline: 3px solid currentColor; outline-offset: 3px; }
+    h1, h2, h3 { font-weight: 600; letter-spacing: -.02em; line-height: 1; text-wrap: balance; }
+    summary { width: fit-content; cursor: pointer; font-weight: 500; text-decoration: underline; text-decoration-thickness: 2px; text-underline-offset: 5px; }
+    summary:hover { text-decoration-thickness: 4px; }
     @media (prefers-reduced-motion: reduce) {
-      html { scroll-behavior: auto; }
-      *, *::before, *::after { transition: none !important; animation: none !important; }
+      *, *::before, *::after { transition: none !important; }
     }
 
-    /* ── Hero ── */
-    .hero {
-      position: relative;
-      border-radius: 0;
-      overflow: hidden;
-      margin-bottom: 24px;
-      background: var(--surface);
-      box-shadow: var(--inset);
-    }
-    .hero::before { content: none; }
+    /* ── Cobalt band: the way back, the company and its two figures, the price chart ── */
+    .top-nav, .hero { background: var(--cobalt); color: var(--white); }
+    .top-nav ::selection, .hero ::selection { background: var(--sun); color: var(--ink); }
+    .top-nav { position: sticky; top: 0; z-index: 100; height: 60px; padding: 0 var(--gutter); display: flex; align-items: center; justify-content: space-between; gap: 16px; font-weight: 500; }
+    .nav-ticker-label { font-size: 20px; font-weight: 600; }
+    .hero { padding: 24px var(--gutter) 56px; display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 54%); gap: 40px 56px; align-items: center; }
+    .hero-breadcrumb { font-size: 18px; }
+    .hero-company { margin: 12px 0 0 -.03em; font-size: clamp(42px, 4.6vw, 76px); letter-spacing: -.03em; line-height: .95; overflow-wrap: break-word; }
+    .hero-badges { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 20px; margin-top: 22px; font-size: 18px; font-weight: 500; }
+    .ticker-badge { padding: 3px 12px; background: var(--sun); color: var(--ink); font-weight: 600; }
+    .hero-price-row { display: flex; align-items: baseline; gap: 10px; margin-top: 34px; }
+    .hero-price { font-size: clamp(46px, 4.8vw, 76px); font-weight: 600; line-height: 1; letter-spacing: -.03em; font-variant-numeric: tabular-nums; }
+    .hero-iv-row { display: flex; flex-wrap: wrap; gap: 14px 40px; margin-top: 24px; }
+    .iv-item { display: flex; flex-direction: column; }
+    .iv-value { font-size: 26px; font-weight: 600; line-height: 1.2; letter-spacing: -.01em; font-variant-numeric: tabular-nums; }
+    .rating-note { margin-top: 20px; max-width: 58ch; }
+    .hero-right { min-height: 440px; background: var(--white); color: var(--ink); overflow: hidden; }
+    .chart-container { width: 100%; height: 440px; }
+    .chart-fallback { height: 100%; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 8px; color: var(--ink-2); }
 
-    .hero-grid {
-      position: relative;
-      display: grid;
-      grid-template-columns: minmax(0, 1fr) minmax(440px, 52%);
-      gap: 0;
-    }
-    @media (max-width: 960px) { .hero-grid { grid-template-columns: minmax(0, 1fr); } }
-
-    .hero-left {
-      padding: 40px 40px 40px 40px;
-      display: flex;
-      flex-direction: column;
-      justify-content: center;
-      gap: 16px;
-    }
-
-    .hero-breadcrumb {
-      font-size: 12px;
-      font-weight: 600;
-      text-transform: uppercase;
-      letter-spacing: .06em;
-      color: var(--text-dim);
-    }
-    .hero-breadcrumb span { color: var(--text-bright); }
-
-    .hero-company {
-      font-size: clamp(30px, 4vw, 52px);
-      font-weight: 500;
-      color: var(--text-bright);
-      line-height: 1.04;
-      letter-spacing: -.035em;
-    }
-
-    .hero-badges {
-      display: flex;
-      align-items: center;
-      gap: 8px;
-      flex-wrap: wrap;
-    }
-    .ticker-badge {
-      font-size: 12px;
-      font-weight: 700;
-      line-height: 1.3;
-      color: var(--inverse-text);
-      background: var(--ink);
-      padding: 4px 10px;
-      border-radius: 0;
-    }
-    .exchange-tag {
-      font-size: 12px;
-      font-weight: 600;
-      color: var(--text-dim);
-      background: var(--surface2);
-      padding: 4px 10px;
-      border-radius: 0;
-    }
-
-    .hero-price-row {
-      display: flex;
-      align-items: baseline;
-      gap: 10px;
-      flex-wrap: wrap;
-      margin-top: 8px;
-    }
-    .hero-price {
-      font-size: clamp(36px, 4.6vw, 60px);
-      font-weight: 500;
-      color: var(--text-bright);
-      line-height: 1;
-      letter-spacing: -.035em;
-      font-variant-numeric: tabular-nums;
-    }
-    .hero-currency {
-      font-size: 13px;
-      font-weight: 600;
-      letter-spacing: .06em;
-      color: var(--text-dim);
-    }
-
-    .hero-iv-row {
-      display: flex;
-      align-items: flex-start;
-      gap: 12px 36px;
-      flex-wrap: wrap;
-      margin-top: 8px;
-    }
-    .iv-item {
-      display: flex;
-      flex-direction: column;
-      gap: 4px;
-    }
-    .iv-label {
-      font-size: 11px;
-      font-weight: 600;
-      text-transform: uppercase;
-      letter-spacing: .06em;
-      color: var(--text-dim);
-    }
-    .iv-value {
-      font-size: 20px;
-      font-weight: 500;
-      letter-spacing: -.02em;
-      color: var(--text-bright);
-      font-variant-numeric: tabular-nums;
-    }
-    .iv-divider { display: none; }
-
-    /* Hero right: chart */
-    .hero-right {
-      overflow: hidden;
-      min-height: 380px;
-      background: var(--paper);
-    }
-    @media (max-width: 960px) {
-      .hero-right { min-height: 320px; }
-    }
-    .chart-container { width: 100%; height: 100%; min-height: 340px; }
-    .chart-fallback {
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      height: 100%;
-      min-height: 340px;
-      font-size: 13px;
-      font-weight: 500;
-      color: var(--text-dim);
-      flex-direction: column;
-      gap: 8px;
-    }
-
-    /* ── Valuation + moat badges ── */
-    .badge,
-    .moat-badge {
-      border-radius: 0;
-      padding: 4px 10px;
-      font-size: 12px;
-      font-weight: 600;
-      line-height: 1.3;
-      white-space: nowrap;
-      display: inline-block;
-    }
-    .badge-highly-undervalued   { background: rgba(23,96,58,.18); color: var(--green); }
-    .badge-slightly-undervalued { background: rgba(23,96,58,.08); color: var(--green); }
-    .badge-fairly-valued        { background: var(--yellow-bg); color: var(--yellow); }
-    .badge-slightly-overvalued  { background: rgba(163,39,31,.07); color: var(--red); }
-    .badge-highly-overvalued    { background: rgba(163,39,31,.16); color: var(--red); }
-    .badge-na                   { background: var(--surface2); color: var(--text-dim); }
-    .badge-low-confidence       { background: var(--yellow-bg); color: var(--yellow); }
-    .rating-note { margin-top: 14px; font-size: 13px; line-height: 1.45; color: var(--text-dim); max-width: 460px; }
-
-    .moat-badge { text-decoration: none; }
-    .moat-badge:hover { text-decoration: underline; text-decoration-thickness: 1.5px; text-underline-offset: 3px; }
-    .moat-wide        { background: rgba(23,96,58,.18); color: var(--green); }
-    .moat-wide-narrow { background: rgba(23,96,58,.08); color: var(--green); }
-    .moat-narrow      { background: var(--yellow-bg); color: var(--yellow); }
-    .moat-narrow-none { background: rgba(163,39,31,.07); color: var(--red); }
-    .moat-none        { background: rgba(163,39,31,.16); color: var(--red); }
-    .moat-na          { background: var(--surface2); color: var(--text-dim); }
-
-    /* ── Panel ── */
-    .panel {
-      background: var(--surface);
-      box-shadow: var(--inset);
-      border-radius: 0;
-      overflow: hidden;
-    }
-    .panel-header {
-      padding: 20px 24px 0;
-      display: flex;
-      align-items: center;
-      gap: 8px;
-    }
-    .panel-header-dot { display: none; }
-    .panel-header-title {
-      font-size: 12px;
-      font-weight: 600;
-      text-transform: uppercase;
-      letter-spacing: .06em;
-      color: var(--text-dim);
-    }
-    .panel-body { padding: 20px 24px 24px; }
+    /* ── Bands ── */
+    .band { padding: 68px var(--gutter); }
+    .mist { background: var(--mist); }
+    .band h2, .range-title { font-size: clamp(32px, 3vw, 46px); letter-spacing: -.025em; }
 
     /* ── Model comparison ──
        The chart's markup and styles are docs/shared/model-comparison.js and .css,
-       shared with the calculator. Here the card only takes this page's panel
-       spacing and its quieter panel title. */
-    .range-card { --range-pad: 24px; padding: 20px var(--range-pad) 18px; margin-bottom: 24px; }
-    .range-title { color: var(--text-dim); }
-    .range-chart { --label-w: 232px; }   /* the card runs the full width here, so names get more room */
+       shared with the calculator. Here it takes this page's colours and type sizes. */
+    .range-card, .range-tip {
+      --surface: transparent; --surface2: var(--mist); --paper: var(--mist); --bg: transparent; --border: var(--line); --inset: none;
+      --tint: var(--cobalt); --text: var(--ink); --text-dim: var(--ink-2); --text-bright: var(--ink); --green: var(--cobalt); --red: var(--crimson);
+    }
+    .range-card { --range-pad: 14px; padding: 0; margin: 0; }
+    .range-title { flex: 1 0 100%; font-weight: 600; line-height: 1; text-transform: none; }
+    .range-summary { margin-top: 14px; font-size: 19px; color: var(--ink); }
+    .range-chart { --label-w: 290px; --value-w: 170px; margin-top: 18px; }
+    .range-group { font-size: 18px; text-transform: none; letter-spacing: 0; }
+    .range-name { font-size: 18px; }
+    .range-how { font-size: 16px; }
+    .range-flag { margin-left: 6px; padding: 1px 8px; background: var(--sun); color: var(--ink); font-size: 15px; letter-spacing: 0; text-transform: lowercase; }
+    .range-track { border-left-width: 0; }
+    .range-bar { height: 26px; margin-top: -13px; }
+    .range-row:hover .range-bar, .range-row:focus-visible .range-bar { background: var(--ink); }
+    .range-chart.has-price .range-track::after { border-left: 3px solid var(--ink); }
+    .range-price-label { padding: 0 10px; font-size: 17px; }
+    .range-figure .v { font-size: 20px; }
+    .range-figure .d { font-size: 16px; }
+    .range-details { margin-top: 24px; }
+    .range-details summary { font-size: 17px; text-decoration-thickness: 2px; text-underline-offset: 5px; }
+    .range-details table { font-size: 16px; }
+    .range-details thead th { background: none; border-bottom: 3px solid var(--ink); font-size: 16px; font-weight: 500; text-transform: none; letter-spacing: 0; }
+    .range-details tbody td { border-bottom: 1px solid var(--line); }
+    .range-details .table-wrap + .table-wrap { margin-top: 28px; }
+    .range-note { font-size: 16px; }
+    .range-tip { padding: 12px 14px; background: var(--ink); font-size: 16px; line-height: 1.35; }
+    .range-tip-value { font-size: 20px; }
+    .range-tip-line { color: #c9cbe6; }
 
-    /* ── Analysis grid (spider + scores) ── */
-    .analysis-grid {
-      display: grid;
-      grid-template-columns: 340px minmax(0, 1fr);
-      gap: 24px;
-      margin-bottom: 24px;
-      align-items: stretch;
-    }
-    @media (max-width: 800px) { .analysis-grid { grid-template-columns: minmax(0, 1fr); } }
+    /* ── Quality scores: the radar, then one block per score with the parts it rests on ── */
+    .analysis-grid { display: grid; grid-template-columns: 360px minmax(0, 1fr); gap: 32px 64px; align-items: start; margin-top: 32px; }
+    #radar-canvas { display: block; margin: 0 auto; max-width: 100%; height: auto !important; }
+    .score-rows { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 32px 48px; }
+    .score-head { display: flex; align-items: baseline; gap: 12px; margin-bottom: 8px; }
+    .sr-label { flex: 1; min-width: 0; font-size: 20px; font-weight: 600; line-height: 1.2; }
+    .sr-rank { color: var(--ink-2); white-space: nowrap; }
+    .sr-num { font-size: 22px; font-weight: 600; line-height: 1; font-variant-numeric: tabular-nums; }
+    .sr-num.none { font-weight: 400; color: var(--ink-2); }
+    .sr-bar-track { width: 100%; height: 14px; background: var(--white); overflow: hidden; }
+    .sr-bar-fill { width: 0; height: 100%; transition: width .8s cubic-bezier(.4,0,.2,1); }
+    .sr-parts { display: grid; grid-template-columns: minmax(0, 1fr) 34px; column-gap: 14px; margin-top: 10px; font-size: 16px; line-height: 1.35; font-variant-numeric: tabular-nums; }
+    .sp-label { grid-column: 1; font-weight: 500; }
+    .sp-text { grid-column: 1; margin-bottom: 7px; color: var(--ink-2); }
+    .sp-score { grid-column: 2; grid-row: span 2; text-align: right; font-weight: 500; }
+    .sr-note { margin-top: 8px; max-width: 62ch; font-size: 16px; color: var(--ink-2); }
+    .score-method { margin-top: 36px; }
+    .score-method p { margin-top: 14px; max-width: 78ch; }
+    .score-method table { width: 100%; margin-top: 18px; border-collapse: collapse; font-size: 16px; font-variant-numeric: tabular-nums; }
+    .score-method th { padding: 8px 12px 8px 0; border-bottom: 3px solid var(--ink); text-align: left; font-weight: 500; color: var(--ink-2); }
+    .score-method td { padding: 8px 12px 8px 0; border-bottom: 1px solid #cdd2ea; vertical-align: top; }
+    .score-method td:nth-child(n+3), .score-method th:nth-child(n+3) { text-align: right; padding-right: 0; padding-left: 12px; }
 
-    #radar-canvas { display: block; margin: 0 auto; }
+    /* ── Figures ── */
+    .stats-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 48px 72px; }
+    .stat-table { width: 100%; margin-top: 22px; border-collapse: collapse; border-top: 3px solid var(--ink); }
+    .stat-table td { padding: 9px 0; border-bottom: 1px solid var(--line); vertical-align: baseline; }
+    .stat-td-label { padding-right: 16px !important; color: var(--ink-2); }
+    .stat-td-value { text-align: right; font-weight: 500; font-variant-numeric: tabular-nums; }
+    .stat-td-value.positive { color: var(--cobalt); font-weight: 600; }
+    .stat-td-value.negative { color: var(--crimson); font-weight: 600; }
+    .wk52-cell { padding: 12px 0 16px !important; }
+    .wk52-labels { display: flex; justify-content: space-between; margin-bottom: 9px; font-variant-numeric: tabular-nums; }
+    .wk52-labels span:nth-child(odd) { color: var(--ink); font-weight: 500; }
+    .wk52-bar-track { position: relative; height: 14px; background: var(--line); }
+    .wk52-bar-fill { position: absolute; left: 0; top: 0; height: 100%; background: var(--cobalt); transition: width .8s cubic-bezier(.4,0,.2,1); }
+    .wk52-bar-marker { position: absolute; top: -5px; width: 4px; height: 24px; background: var(--ink); transform: translateX(-50%); }
 
-    /* One block per pillar: name, score and rank; a bar; then the parts the score rests on. */
-    .score-rows { display: flex; flex-direction: column; gap: 18px; }
-    .score-head { display: flex; align-items: baseline; gap: 10px; margin-bottom: 7px; }
-    .sr-label { flex: 1; min-width: 0; font-size: 15px; font-weight: 500; color: var(--text); }
-    .sr-num {
-      font-size: 16px;
-      font-weight: 600;
-      color: var(--text-bright);
-      font-variant-numeric: tabular-nums;
-    }
-    .sr-num.none { color: var(--text-dim); font-weight: 400; }
-    .sr-rank {
-      padding: 2px 7px;
-      background: var(--surface2);
-      font-size: 11px; font-weight: 600; line-height: 1.4;
-      text-transform: uppercase; letter-spacing: .06em;
-      color: var(--text); white-space: nowrap;
-    }
-    .sr-bar-track {
-      width: 100%; height: 8px;
-      background: var(--border);
-      border-radius: 0;
-      overflow: hidden;
-    }
-    .sr-bar-fill {
-      height: 100%;
-      border-radius: 0;
-      width: 0;
-      transition: width .8s cubic-bezier(.4,0,.2,1);
-    }
-    .sr-parts {
-      display: grid;
-      grid-template-columns: minmax(0, 200px) minmax(0, 1fr) 30px;
-      column-gap: 14px; row-gap: 3px;
-      margin-top: 8px;
-      font-size: 13px; line-height: 1.4;
-      color: var(--text-dim);
-      font-variant-numeric: tabular-nums;
-    }
-    .sp-label { color: var(--text); }
-    .sp-score { text-align: right; font-weight: 500; color: var(--text); }
-    .sr-note { margin-top: 8px; max-width: 62ch; font-size: 13px; line-height: 1.45; color: var(--text-dim); }
-    .score-method { margin-top: 20px; }
-    .score-method summary {
-      width: fit-content; cursor: pointer;
-      font-size: 13px; font-weight: 500; color: var(--ink);
-      text-decoration: underline; text-decoration-thickness: 1.5px; text-underline-offset: 3px;
-    }
-    .score-method summary:hover { text-decoration-thickness: 2.5px; }
-    .score-method p { margin-top: 10px; max-width: 68ch; font-size: 13px; line-height: 1.5; color: var(--text-dim); }
-    .score-method table { width: 100%; margin-top: 12px; border-collapse: collapse; font-size: 13px; font-variant-numeric: tabular-nums; }
-    .score-method th {
-      padding: 7px 10px; background: var(--surface2); text-align: left;
-      font-size: 11px; font-weight: 600; text-transform: uppercase; letter-spacing: .06em; color: var(--text-dim);
-    }
-    .score-method td { padding: 6px 10px; vertical-align: top; color: var(--text); }
-    .score-method tbody tr:nth-child(odd) { background: var(--bg); }
-    .score-method td:nth-child(n+3), .score-method th:nth-child(n+3) { text-align: right; white-space: nowrap; }
-
-    /* ── Stats grid (2 tables) ── */
-    .stats-grid {
-      display: grid;
-      grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
-      gap: 24px;
-      margin-bottom: 24px;
-    }
-    @media (max-width: 768px) { .stats-grid { grid-template-columns: minmax(0, 1fr); } }
-
-    .stats-grid .panel-header { padding-bottom: 14px; }
-    .stats-grid .panel-body { padding-left: 1.5px !important; }
-    .stat-table { width: 100%; border-collapse: collapse; }
-    .stat-table tr:nth-child(odd) td { background: var(--bg); }
-    .stat-table td {
-      padding: 0 24px;
-      height: 40px;
-      font-size: 14px;
-    }
-    .stat-td-label {
-      color: var(--text);
-      width: 58%;
-    }
-    .stat-td-value {
-      color: var(--text-bright);
-      text-align: right;
-      font-size: 14px;
-      font-weight: 500;
-      font-variant-numeric: tabular-nums;
-    }
-    .stat-td-value.positive { color: var(--green); font-weight: 600; }
-    .stat-td-value.negative { color: var(--red); font-weight: 600; }
-
-    /* 52-week range bar */
-    .wk52-cell { padding: 8px 24px 12px !important; height: auto !important; }
-    .wk52-bar-wrap {
-      display: flex;
-      flex-direction: column;
-      gap: 6px;
-    }
-    .wk52-bar-track {
-      height: 10px;
-      background: var(--border);
-      border-radius: 0;
-      position: relative;
-    }
-    .wk52-bar-fill {
-      position: absolute;
-      left: 0; top: 0;
-      height: 100%;
-      background: var(--tint);
-      border-radius: 0;
-      transition: width .8s cubic-bezier(.4,0,.2,1);
-    }
-    .wk52-bar-marker {
-      position: absolute;
-      top: -3px;
-      width: 3px; height: 16px;
-      background: var(--ink);
-      border-radius: 0;
-      transform: translateX(-50%);
-    }
-    .wk52-labels {
-      display: flex;
-      justify-content: space-between;
-      font-size: 13px;
-      color: var(--text);
-      font-variant-numeric: tabular-nums;
-    }
-
-    /* ── Financial Trends section ── */
-    .trends-section { margin-bottom: 24px; }
-    .trends-header {
-      padding: 16px 24px 0;
-      display: flex;
-      align-items: center;
-      gap: 12px;
-      flex-wrap: wrap;
-    }
-    .trends-tabs {
-      display: flex;
-      flex-wrap: wrap;
-      gap: 0;
-      margin-left: auto;
-      background: transparent;
-      border-radius: 0;
-      padding: 0;
-    }
-    .trend-tab {
-      background: transparent;
-      border: 1.5px solid var(--ink);
-      margin-left: -1.5px;
-      color: var(--ink);
-      font: 600 13px/1 var(--font);
-      height: 38px;
-      padding: 0 16px;
-      border-radius: 0;
-      cursor: pointer;
-      transition: background .15s, color .15s;
-      white-space: nowrap;
-    }
-    .trend-tab:first-child { margin-left: 0; }
-    .trend-tab:hover { background: var(--surface2); }
-    .trend-tab.active,
-    .trend-tab.active:hover {
-      background: var(--ink);
-      color: var(--inverse-text);
-    }
-    .trends-body { padding: 20px 24px 24px; }
+    /* ── Financial trends ── */
+    .trends-tabs { display: flex; flex-wrap: wrap; gap: 4px 30px; margin: 22px 0 26px; }
+    .trend-tab { padding: 4px 0 6px; border: 0; border-bottom: 5px solid transparent; background: none; font-size: 20px; font-weight: 500; line-height: 1.2; color: var(--ink-2); }
+    .trend-tab:hover { color: var(--ink); border-bottom-color: #c9cee6; }
+    .trend-tab.active { color: var(--ink); border-bottom-color: var(--cobalt); }
     .trend-view { display: none; }
     .trend-view.active { display: block; }
-    .trend-row {
-      display: grid;
-      grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
-      gap: 24px;
-    }
-    @media (max-width: 860px) { .trend-row { grid-template-columns: minmax(0, 1fr); } }
-    .trend-chart-wrap {
-      display: flex;
-      flex-direction: column;
-      gap: 12px;
-    }
-    .trend-canvas-box {
-      position: relative;
-      width: 100%;
-      aspect-ratio: 16 / 10;
-      min-height: 240px;
-      background: var(--paper);
-    }
+    .trend-row { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 32px; }
+    .trend-canvas-box { position: relative; width: 100%; aspect-ratio: 16 / 10; min-height: 260px; background: var(--white); }
     #trend-view-balance .trend-canvas-box,
     #trend-view-receivables .trend-canvas-box { aspect-ratio: 16 / 6; }
-    .trend-canvas-box canvas {
-      position: absolute;
-      inset: 0;
-      width: 100%;
-      height: 100%;
-    }
-    .trend-legend {
-      display: flex;
-      flex-wrap: wrap;
-      gap: 8px 20px;
-      padding-top: 0;
-    }
-    .trend-legend-item {
-      display: inline-flex;
-      align-items: center;
-      gap: 8px;
-      font-size: 13px;
-      font-weight: 500;
-      color: var(--text);
-    }
-    .trend-legend-swatch {
-      width: 11px;
-      height: 11px;
-      border-radius: 0;
-      flex-shrink: 0;
-    }
-    .trend-empty {
-      text-align: left;
-      padding: 28px 0;
-      font-size: 14px;
-      font-weight: 500;
-      color: var(--text-dim);
-    }
+    .trend-canvas-box canvas { position: absolute; inset: 0; width: 100%; height: 100%; }
+    .trend-legend { display: flex; flex-wrap: wrap; gap: 6px 24px; margin-top: 14px; }
+    .trend-legend-item { display: inline-flex; align-items: center; gap: 9px; }
+    .trend-legend-swatch { width: 14px; height: 14px; flex: none; }
+    .trend-empty { padding: 8px 0; }
 
-    /* ── Moat section ── */
-    .moat-section {
-      margin-bottom: 24px;
-    }
-    .moat-card-inner {
-      padding: 20px 24px 24px;
-      display: flex;
-      align-items: flex-start;
-      gap: 32px;
-      flex-wrap: wrap;
-    }
-    .moat-ring-wrap {
-      position: relative;
-      width: 110px; height: 110px;
-      flex-shrink: 0;
-    }
+    /* ── Moat ── */
+    .moat-card-inner { display: grid; grid-template-columns: 170px minmax(0, 1fr); gap: 28px 56px; align-items: start; margin-top: 32px; }
+    .moat-ring-wrap { position: relative; width: 170px; height: 170px; }
     #moat-verdict-ring { position: absolute; inset: 0; }
-    .moat-verdict-center {
-      position: absolute; inset: 0;
-      display: flex; flex-direction: column;
-      align-items: center; justify-content: center;
-      gap: 2px;
-    }
-    .moat-verdict-label {
-      font-size: 11px; font-weight: 600;
-      letter-spacing: .06em; text-transform: uppercase;
-      color: var(--text-dim);
-    }
-    .moat-verdict-text {
-      font-size: 15px;
-      font-weight: 700; letter-spacing: -.02em; line-height: 1;
-    }
-    .moat-verdict-score {
-      font-size: 11px; font-weight: 500;
-      color: var(--text-dim);
-      font-variant-numeric: tabular-nums;
-    }
-    .moat-info { flex: 1; min-width: 240px; }
-    .moat-implication {
-      font-size: 16px; color: var(--text);
-      line-height: 1.5; margin-bottom: 18px;
-      max-width: 860px;
-      font-weight: 400;
-    }
-    .moat-pills {
-      display: grid;
-      grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
-      gap: 12px;
-    }
-    @media (max-width: 640px) { .moat-pills { grid-template-columns: minmax(0, 1fr); } }
-    .moat-pill {
-      background: var(--bg);
-      border-radius: 0;
-      padding: 14px 16px;
-    }
-    .mp-label {
-      font-size: 11px; font-weight: 600;
-      text-transform: uppercase; letter-spacing: .06em;
-      color: var(--text-dim); margin-bottom: 4px;
-    }
-    .mp-value { font-size: 14px; color: var(--text-bright); line-height: 1.45; }
-    .moat-full-link {
-      display: inline-flex; align-items: center; justify-content: center; gap: 6px;
-      margin-top: 18px;
-      height: 40px;
-      font: 600 13px/1 var(--font);
-      color: var(--ink);
-      border: 1.5px solid var(--ink);
-      padding: 0 18px; border-radius: 0;
-      text-decoration: none;
-      transition: background .15s, color .15s;
-    }
-    .moat-full-link:hover { background: var(--ink); color: var(--inverse-text); text-decoration: none; }
+    .moat-verdict-center { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; }
+    .moat-verdict-text { font-size: 18px; font-weight: 600; line-height: 1.1; }
+    .moat-verdict-score { font-size: 16px; color: var(--ink-2); font-variant-numeric: tabular-nums; }
+    .moat-implication { max-width: 68ch; font-size: 21px; line-height: 1.45; }
+    .moat-pills { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 24px 48px; margin: 28px 0 24px; }
+    .mp-label { font-size: 20px; font-weight: 600; margin-bottom: 4px; }
+    .mp-value { color: var(--ink-2); }
+    .moat-full-link { font-weight: 500; }
 
     /* ── Footer ── */
-    .page-footer {
-      margin-top: 40px;
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      flex-wrap: wrap;
-      gap: 16px;
-    }
-    .footer-note {
-      font-size: 13px; font-weight: 500;
-      color: var(--text-dim);
-    }
-    .btn-calc {
-      display: inline-flex; align-items: center; justify-content: center; gap: 8px;
-      height: 48px;
-      padding: 0 22px;
-      background: var(--ink);
-      border: 1.5px solid var(--ink); border-radius: 0;
-      color: var(--inverse-text);
-      font: 600 15px/1 var(--font);
-      cursor: pointer; text-decoration: none;
-      transition: background .15s, color .15s;
-    }
-    .btn-calc:hover { background: var(--bg); color: var(--ink); text-decoration: none; }
-    .btn-calc:active, .btn-back:active, .moat-full-link:active { transform: translateY(1px); }
+    .page-footer { padding: 28px var(--gutter); display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 16px 32px; background: var(--sun); }
+    .btn-calc { padding: 13px 24px; background: var(--ink); color: var(--white); font-size: 18px; font-weight: 500; line-height: 1.2; text-decoration: none; }
+    .btn-calc:hover { background: var(--cobalt); }
 
-    /* ── Error / empty states ── */
-    #not-found {
-      text-align: left; padding: 48px 32px; margin-top: 12px;
-      background: var(--surface);
-      box-shadow: var(--inset);
-    }
-    #not-found h2 {
-      font-size: clamp(28px, 3.4vw, 40px);
-      font-weight: 500; letter-spacing: -.03em; line-height: 1.05;
-      color: var(--text-bright); margin-bottom: 12px;
-    }
-    #not-found p { font-size: 16px; color: var(--text); line-height: 1.5; }
-
-    /* ── Accessibility ── */
-    .sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0,0,0,0); white-space: nowrap; border: 0; }
-    :focus-visible { outline: 2px solid var(--ink); outline-offset: 2px; border-radius: 0; }
-
-    /* ── Verdict color classes ── */
-    .verdict-wide         { color: var(--green); }
-    .verdict-wide-narrow  { color: var(--green); }
-    .verdict-narrow       { color: var(--yellow); }
-    .verdict-narrow-none  { color: var(--red); }
-    .verdict-none         { color: var(--red); }
-    .verdict-na           { color: var(--text-bright); }
+    /* ── Not found ── */
+    #not-found { padding: 72px var(--gutter); }
+    #not-found h2 { font-size: clamp(40px, 4.2vw, 68px); }
+    #not-found p { margin-top: 18px; font-size: 20px; }
 
     /* ── Narrow widths ── */
+    @media (max-width: 1240px) {
+      .analysis-grid { grid-template-columns: 320px minmax(0, 1fr); gap: 32px 48px; }
+      .score-rows { grid-template-columns: minmax(0, 1fr); }
+    }
+    @media (max-width: 1000px) {
+      .hero { grid-template-columns: minmax(0, 1fr); padding-bottom: 40px; }
+      .band { padding-top: 52px; padding-bottom: 52px; }
+      .trend-row { grid-template-columns: minmax(0, 1fr); }
+    }
+    @media (max-width: 800px) {
+      .analysis-grid, .stats-grid { grid-template-columns: minmax(0, 1fr); }
+      .range-chart { --label-w: 220px; --value-w: 140px; }
+    }
     @media (max-width: 640px) {
-      .top-nav { height: 56px; gap: 10px; }
-      .nav-divider, .nav-section { display: none; }
-      .nav-logo { font-size: 14px; gap: 8px; }
-      .btn-back { height: 34px; padding: 0 12px; }
-      .container { padding-top: 8px; padding-bottom: 48px; }
-      .hero-left { padding: 28px 20px; }
-      .panel-header { padding: 18px 16px 0; }
-      .panel-body { padding: 16px 16px 20px; }
-      .range-card { --range-pad: 16px; padding: 18px var(--range-pad) 14px; }
-      .stat-table td { padding: 0 16px; }
-      .wk52-cell { padding: 8px 16px 12px !important; }
-      .sr-label { font-size: 14px; }
-      /* A part's figure drops under its name; its score stays on the right */
-      .sr-parts { grid-template-columns: minmax(0, 1fr) 30px; }
-      .sp-label { grid-column: 1; }
-      .sp-text { grid-column: 1; margin-bottom: 4px; }
-      .sp-score { grid-column: 2; grid-row: span 2; align-self: start; }
+      .top-nav { height: 52px; }
+      .hero { padding-top: 14px; }
+      .hero-right { min-height: 380px; margin: 0 calc(-1 * var(--margin)) -40px; }
+      .chart-container { height: 380px; }
+      .range-summary { font-size: 17px; }
+      .trends-tabs { flex-direction: column; align-items: flex-start; }
+      #trend-view-balance .trend-canvas-box,
+      #trend-view-receivables .trend-canvas-box { aspect-ratio: 16 / 10; }
+      .moat-card-inner, .moat-pills { grid-template-columns: minmax(0, 1fr); }
+      .moat-implication { font-size: 19px; }
       /* The rules table stacks: each part on its own line, its two figures beneath */
       .score-method thead, .score-method td:first-child { display: none; }
       .score-method table, .score-method tbody { display: block; }
-      .score-method tr { display: grid; grid-template-columns: 1fr 1fr; column-gap: 12px; padding: 8px 10px; }
-      .score-method td { padding: 0; }
+      .score-method tr { display: grid; grid-template-columns: 1fr 1fr; column-gap: 12px; padding: 10px 0; border-bottom: 1px solid #cdd2ea; }
+      .score-method td { padding: 0; border: 0; }
       .score-method td:nth-child(2) { grid-column: 1 / -1; margin-bottom: 3px; font-weight: 500; }
-      .score-method td:nth-child(n+3) { text-align: left; white-space: normal; color: var(--text-dim); }
+      .score-method td:nth-child(n+3) { padding: 0; text-align: left; color: var(--ink-2); }
       .score-method td:nth-child(3)::before { content: "Scores 0 at "; }
       .score-method td:nth-child(4)::before { content: "Scores 10 at "; }
-      .trends-header { padding: 18px 16px 0; }
-      .trends-tabs { margin-left: 0; width: 100%; flex-direction: column; }
-      .trend-tab { margin-left: 0; margin-top: -1.5px; width: 100%; }
-      .trend-tab:first-child { margin-top: 0; }
-      .trends-body { padding: 16px 12px 20px; }
-      #trend-view-balance .trend-canvas-box,
-      #trend-view-receivables .trend-canvas-box { aspect-ratio: 16 / 10; }
-      .moat-card-inner { padding: 16px 16px 20px; gap: 20px; }
-      .page-footer { margin-top: 28px; }
-      .btn-calc { width: 100%; }
+      .btn-calc { width: 100%; text-align: center; }
     }
-    /* Under 375px the mark, the ticker and the way back fill the bar; the name gives way */
-    @media (max-width: 374px) {
-      .nav-logo-name { display: none; }
-    }
-</style>
+  </style>
 </head>
 <body>
 
   <nav class="top-nav" aria-label="Page navigation">
-    <div class="nav-logo">
-      <div class="nav-logo-mark" aria-hidden="true">
-        <svg viewBox="0 0 18 18" fill="none" xmlns="http://www.w3.org/2000/svg">
-          <polyline points="2,14 6,9 10,11 16,3" stroke="white" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
-          <circle cx="16" cy="3" r="2" fill="white"/>
-        </svg>
-      </div>
-      <span class="nav-logo-name">True Value Finder</span>
-    </div>
-    <div class="nav-divider" aria-hidden="true"></div>
-    <span class="nav-section">Stock Overview</span>
+    <a href="index.html" class="btn-back" id="back-to-screener">Back to the screener</a>
     <span class="nav-ticker-label" id="nav-ticker">—</span>
-    <span class="nav-spacer"></span>
-    <a href="index.html" class="btn-back" id="back-to-screener">← Screener</a>
   </nav>
 
-  <div class="container">
+  <main>
 
     <div id="not-found" style="display:none;">
       <h2 id="not-found-title">Stock not found</h2>
@@ -781,128 +234,96 @@
     <div id="main-content" style="display:none;">
 
       <!-- Hero -->
-      <section class="hero anim anim-1" id="hero-section" aria-label="Stock summary">
-        <div class="hero-grid">
-          <div class="hero-left">
-            <div class="hero-breadcrumb" id="hero-breadcrumb">— · —</div>
-            <h1 class="hero-company" id="hero-company">—</h1>
-            <div class="hero-badges" id="hero-badges"></div>
-            <div class="hero-price-row">
-              <span class="hero-price" id="hero-price">—</span>
-              <span class="hero-currency" id="hero-currency">USD</span>
-            </div>
-            <div class="hero-iv-row" id="hero-iv-row"></div>
+      <section class="hero" id="hero-section" aria-label="Stock summary">
+        <div class="hero-left">
+          <div class="hero-breadcrumb" id="hero-breadcrumb">—</div>
+          <h1 class="hero-company" id="hero-company">—</h1>
+          <div class="hero-badges" id="hero-badges"></div>
+          <div class="hero-price-row">
+            <span class="hero-price" id="hero-price">—</span>
+            <span class="hero-currency" id="hero-currency">share price in USD</span>
           </div>
-          <div class="hero-right">
-            <div class="chart-container" id="tv-chart">
-              <div class="chart-fallback" id="chart-fallback">
-                <svg class="chart-glyph" width="24" height="24" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20v-9h4v9zM10 20V4h4v16zM16 20v-6h4v6z" fill="currentColor"/></svg>
-                <span>Loading chart…</span>
-              </div>
+          <div class="hero-iv-row" id="hero-iv-row"></div>
+        </div>
+        <div class="hero-right">
+          <div class="chart-container" id="tv-chart">
+            <div class="chart-fallback" id="chart-fallback">
+              <svg class="chart-glyph" width="24" height="24" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20v-9h4v9zM10 20V4h4v16zM16 20v-6h4v6z" fill="currentColor"/></svg>
+              <span>Loading chart…</span>
             </div>
           </div>
         </div>
       </section>
 
       <!-- Model comparison: the hero's intrinsic value beside every other model (filled from the snapshot record) -->
-      <section class="anim anim-2" id="model-comparison" style="display:none;" aria-label="Model comparison"></section>
+      <section class="band" id="model-comparison" style="display:none;" aria-label="Model comparison"></section>
 
-      <!-- Analysis: spider + scores -->
-      <div class="analysis-grid anim anim-3">
-        <div class="panel">
-          <div class="panel-header">
-            <div class="panel-header-dot"></div>
-            <span class="panel-header-title">Investment Profile</span>
-          </div>
-          <div class="panel-body">
-            <canvas id="radar-canvas" width="280" height="280" role="img" aria-label="Radar chart of the six quality scores listed beside it"></canvas>
-          </div>
-        </div>
-        <div class="panel">
-          <div class="panel-header">
-            <div class="panel-header-dot"></div>
-            <span class="panel-header-title">Dimension Scores</span>
-          </div>
-          <div class="panel-body">
+      <!-- Quality scores: radar + the score behind each axis -->
+      <section class="band mist" aria-labelledby="scores-title">
+        <h2 id="scores-title">Quality scores</h2>
+        <div class="analysis-grid">
+          <canvas id="radar-canvas" width="360" height="360" role="img" aria-label="Radar chart of the six quality scores listed beside it"></canvas>
+          <div>
             <div class="score-rows" id="score-rows"></div>
             <details class="score-method" id="score-method"></details>
           </div>
         </div>
-      </div>
+      </section>
 
       <!-- Stats: financial snapshot + key statistics -->
-      <div class="stats-grid anim anim-4">
-        <div class="panel">
-          <div class="panel-header">
-            <div class="panel-header-dot"></div>
-            <span class="panel-header-title">Financial Snapshot</span>
-          </div>
-          <div class="panel-body" style="padding:0;">
-            <table class="stat-table" id="fin-table" aria-label="Financial snapshot"></table>
-          </div>
-        </div>
-        <div class="panel">
-          <div class="panel-header">
-            <div class="panel-header-dot"></div>
-            <span class="panel-header-title">Key Statistics</span>
-          </div>
-          <div class="panel-body" style="padding:0;">
-            <table class="stat-table" id="key-table" aria-label="Key statistics"></table>
-          </div>
-        </div>
+      <div class="band stats-grid">
+        <section>
+          <h2>Financial snapshot</h2>
+          <table class="stat-table" id="fin-table" aria-label="Financial snapshot"></table>
+        </section>
+        <section>
+          <h2>Key statistics</h2>
+          <table class="stat-table" id="key-table" aria-label="Key statistics"></table>
+        </section>
       </div>
 
-      <!-- Financial Trends (tabbed) -->
-      <section class="panel trends-section anim anim-5" id="trends-section" style="display:none;" aria-label="Financial trend charts">
-        <div class="trends-header">
-          <div class="panel-header-dot"></div>
-          <span class="panel-header-title">Financial Trends</span>
-          <div class="trends-tabs" role="tablist" aria-label="Financial trend views">
-            <button type="button" class="trend-tab active" role="tab" aria-selected="true" data-view="income">Income &amp; Cash Flow</button>
-            <button type="button" class="trend-tab" role="tab" aria-selected="false" data-view="balance">Balance Sheet</button>
-            <button type="button" class="trend-tab" role="tab" aria-selected="false" data-view="receivables">Revenue &amp; Receivables</button>
+      <!-- Financial trends (tabbed) -->
+      <section class="band mist" id="trends-section" style="display:none;" aria-label="Financial trend charts">
+        <h2>Financial trends</h2>
+        <div class="trends-tabs" role="tablist" aria-label="Financial trend views">
+          <button type="button" class="trend-tab active" role="tab" aria-selected="true" data-view="income">Income &amp; cash flow</button>
+          <button type="button" class="trend-tab" role="tab" aria-selected="false" data-view="balance">Balance sheet</button>
+          <button type="button" class="trend-tab" role="tab" aria-selected="false" data-view="receivables">Revenue &amp; receivables</button>
+        </div>
+        <div id="trend-view-income" class="trend-view active" role="tabpanel">
+          <div class="trend-row">
+            <div class="trend-chart-wrap">
+              <div class="trend-canvas-box"><canvas id="trend-canvas-income" aria-label="Revenue, operating income, and net income trend"></canvas></div>
+              <div class="trend-legend" id="trend-legend-income"></div>
+            </div>
+            <div class="trend-chart-wrap">
+              <div class="trend-canvas-box"><canvas id="trend-canvas-cashflow" aria-label="Cash flow and stock-based compensation trend"></canvas></div>
+              <div class="trend-legend" id="trend-legend-cashflow"></div>
+            </div>
           </div>
         </div>
-        <div class="trends-body">
-          <div id="trend-view-income" class="trend-view active" role="tabpanel">
-            <div class="trend-row">
-              <div class="trend-chart-wrap">
-                <div class="trend-canvas-box"><canvas id="trend-canvas-income" aria-label="Revenue, operating income, and net income trend"></canvas></div>
-                <div class="trend-legend" id="trend-legend-income"></div>
-              </div>
-              <div class="trend-chart-wrap">
-                <div class="trend-canvas-box"><canvas id="trend-canvas-cashflow" aria-label="Cash flow and stock-based compensation trend"></canvas></div>
-                <div class="trend-legend" id="trend-legend-cashflow"></div>
-              </div>
-            </div>
+        <div id="trend-view-balance" class="trend-view" role="tabpanel">
+          <div class="trend-chart-wrap">
+            <div class="trend-canvas-box"><canvas id="trend-canvas-balance" aria-label="Cash and total debt trend"></canvas></div>
+            <div class="trend-legend" id="trend-legend-balance"></div>
           </div>
-          <div id="trend-view-balance" class="trend-view" role="tabpanel">
-            <div class="trend-chart-wrap">
-              <div class="trend-canvas-box"><canvas id="trend-canvas-balance" aria-label="Cash and total debt trend"></canvas></div>
-              <div class="trend-legend" id="trend-legend-balance"></div>
-            </div>
-          </div>
-          <div id="trend-view-receivables" class="trend-view" role="tabpanel">
-            <div class="trend-chart-wrap">
-              <div class="trend-canvas-box"><canvas id="trend-canvas-receivables" aria-label="Revenue vs. accounts receivable trend"></canvas></div>
-              <div class="trend-legend" id="trend-legend-receivables"></div>
-            </div>
-          </div>
-          <div id="trend-empty" class="trend-empty" style="display:none;">Historical trend data not available for this ticker.</div>
         </div>
+        <div id="trend-view-receivables" class="trend-view" role="tabpanel">
+          <div class="trend-chart-wrap">
+            <div class="trend-canvas-box"><canvas id="trend-canvas-receivables" aria-label="Revenue vs. accounts receivable trend"></canvas></div>
+            <div class="trend-legend" id="trend-legend-receivables"></div>
+          </div>
+        </div>
+        <div id="trend-empty" class="trend-empty" style="display:none;">Historical trend data not available for this ticker.</div>
       </section>
 
       <!-- Moat section (conditional) -->
-      <section class="moat-section panel anim anim-6" id="moat-section" style="display:none;" aria-label="Economic moat summary">
-        <div class="panel-header">
-          <div class="panel-header-dot"></div>
-          <span class="panel-header-title">Economic Moat Analysis</span>
-        </div>
+      <section class="band" id="moat-section" style="display:none;" aria-labelledby="moat-title">
+        <h2 id="moat-title">Economic moat</h2>
         <div class="moat-card-inner">
           <div class="moat-ring-wrap">
-            <canvas id="moat-verdict-ring" width="110" height="110"></canvas>
+            <canvas id="moat-verdict-ring" width="170" height="170"></canvas>
             <div class="moat-verdict-center">
-              <span class="moat-verdict-label">Moat</span>
               <span class="moat-verdict-text" id="moat-verdict-text">—</span>
               <span class="moat-verdict-score" id="moat-verdict-score"></span>
             </div>
@@ -911,27 +332,27 @@
             <p class="moat-implication" id="moat-implication">—</p>
             <div class="moat-pills">
               <div class="moat-pill">
-                <div class="mp-label">Key Strength</div>
-                <div class="mp-value" id="moat-strength">—</div>
+                <h3 class="mp-label">Key strength</h3>
+                <p class="mp-value" id="moat-strength">—</p>
               </div>
               <div class="moat-pill">
-                <div class="mp-label">Key Risk</div>
-                <div class="mp-value" id="moat-risk">—</div>
+                <h3 class="mp-label">Key risk</h3>
+                <p class="mp-value" id="moat-risk">—</p>
               </div>
             </div>
-            <a href="#" class="moat-full-link" id="moat-full-link">Full Moat Analysis →</a>
+            <a href="#" class="moat-full-link" id="moat-full-link">Read the full moat analysis</a>
           </div>
         </div>
       </section>
 
       <!-- Footer -->
       <footer class="page-footer">
-        <p class="footer-note" id="footer-note">Data from pre-calculated batch · prices not real-time</p>
-        <a href="#" class="btn-calc" id="btn-calculator">Open in Calculator →</a>
+        <p class="footer-note" id="footer-note">Figures come from the nightly run, so prices are not live.</p>
+        <a href="#" class="btn-calc" id="btn-calculator">Open in the calculator</a>
       </footer>
 
     </div><!-- /main-content -->
-  </div>
+  </main>
 
   <!-- Quality scores: pure functions shared with the tests (window.Quality) -->
   <script src="quality.js"></script>
@@ -948,7 +369,7 @@
 
     var ticker = (getParam('ticker') || '').toUpperCase().trim();
 
-    // Where "← Screener" leads. The screener keeps the visitor's screen (filters,
+    // Where "Back to the screener" leads. The screener keeps the visitor's screen (filters,
     // columns, sort order) in its address, and a stock opened from it arrives here
     // with that address as the referrer, so the link returns to the same list.
     // Opened any other way (a link passed on, the pattern scanner), it is the
@@ -1037,6 +458,10 @@
     function escHtml(s) {
       return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
     }
+    // "Highly Undervalued" in the data, "Highly undervalued" on the page
+    function sentenceCase(label) {
+      return label === 'N/A' ? label : label.charAt(0) + label.slice(1).toLowerCase();
+    }
     function labelToSlug(label) {
       if (!label || label === 'N/A') return 'na';
       return label.toLowerCase().replace(/\s+/g, '-');
@@ -1047,12 +472,12 @@
     }
     function moatColor(moat) {
       // Gauge colour: single data tint for every verdict (status colour lives on the verdict text/badge)
-      return '#0d5c63';
+      return '#2337e0';
     }
     function scoreColor(score) {
-      // Data marks use the single data tint; the score figure carries the value
-      if (score == null) return '#444443';
-      return '#0d5c63';
+      // Data marks use one colour; the score figure carries the value
+      if (score == null) return '#45436a';
+      return '#2337e0';
     }
 
     // A visitor whose system asks for less motion gets each drawing finished at once
@@ -1074,7 +499,7 @@
 
     function drawRadar(canvas, scores, colors) {
       var dpr = window.devicePixelRatio || 1;
-      var size = 280;
+      var size = 360;
       canvas.width  = size * dpr;
       canvas.height = size * dpr;
       canvas.style.width  = size + 'px';
@@ -1083,7 +508,7 @@
       ctx.scale(dpr, dpr);
 
       var cx = size / 2, cy = size / 2;
-      var R = 88;
+      var R = 116;
       var N = scores.length;
 
       function angle(i) { return (Math.PI * 2 * i / N) - Math.PI / 2; }
@@ -1109,7 +534,7 @@
             i === 0 ? ctx.moveTo(p.x, p.y) : ctx.lineTo(p.x, p.y);
           }
           ctx.closePath();
-          ctx.strokeStyle = '#cecdc9';
+          ctx.strokeStyle = '#c9cee6';
           ctx.lineWidth = level === 10 ? 1.5 : 1;
           ctx.stroke();
         });
@@ -1118,7 +543,7 @@
         for (var i = 0; i < N; i++) {
           var p = pt(i, R);
           ctx.beginPath(); ctx.moveTo(cx, cy); ctx.lineTo(p.x, p.y);
-          ctx.strokeStyle = '#cecdc9'; ctx.lineWidth = 1; ctx.stroke();
+          ctx.strokeStyle = '#c9cee6'; ctx.lineWidth = 1; ctx.stroke();
         }
 
         // Data polygon
@@ -1132,14 +557,14 @@
         ctx.beginPath();
         pts.forEach(function(p, i) { i === 0 ? ctx.moveTo(p.x, p.y) : ctx.lineTo(p.x, p.y); });
         ctx.closePath();
-        ctx.fillStyle = 'rgba(13,92,99,0.16)';
+        ctx.fillStyle = 'rgba(35,55,224,0.16)';
         ctx.fill();
 
         // Stroke
         ctx.beginPath();
         pts.forEach(function(p, i) { i === 0 ? ctx.moveTo(p.x, p.y) : ctx.lineTo(p.x, p.y); });
         ctx.closePath();
-        ctx.strokeStyle = '#0d5c63';
+        ctx.strokeStyle = '#2337e0';
         ctx.lineWidth = 2;
         ctx.stroke();
 
@@ -1147,7 +572,7 @@
         if (t > 0.5) {
           pts.forEach(function(p, i) {
             var alpha = (t - 0.5) * 2;
-            var col = colors[i] || '#444443';
+            var col = colors[i] || '#45436a';
             ctx.beginPath();
             ctx.arc(p.x, p.y, 4, 0, Math.PI * 2);
             ctx.fillStyle = col;
@@ -1164,31 +589,31 @@
         }
 
         // Labels
-        ctx.font = '500 11px "Host Grotesk", "Helvetica Neue", Arial, sans-serif';
-        ctx.fillStyle = '#444443';
+        ctx.font = '500 15px Jost, Futura, "Century Gothic", sans-serif';
+        ctx.fillStyle = '#45436a';
         ctx.textAlign = 'center';
         ctx.textBaseline = 'middle';
         for (var i = 0; i < N; i++) {
-          var p = pt(i, R + 36);
+          var p = pt(i, R + 40);
           var lines = SPIDER_LABELS[i].split('\n');
           lines.forEach(function(line, li) {
-            ctx.fillText(line, p.x, p.y + (li - (lines.length - 1) / 2) * 12);
+            ctx.fillText(line, p.x, p.y + (li - (lines.length - 1) / 2) * 17);
           });
         }
 
         // Score values at vertices
         if (t > 0.7) {
           var valAlpha = (t - 0.7) / 0.3;
-          ctx.font = '600 11px "Host Grotesk", "Helvetica Neue", Arial, sans-serif';
+          ctx.font = '600 15px Jost, Futura, "Century Gothic", sans-serif';
           for (var i = 0; i < N; i++) {
             var s = scores[i];
             if (s == null) continue;
             var p = pt(i, R * Math.min(s, 10) / 10 * t);
             var a = angle(i);
-            var off = s >= 8 ? -15 : 14; // high scores sit inside the polygon so they clear the axis labels
+            var off = s >= 8 ? -24 : 18; // high scores sit inside the polygon so they clear the axis labels
             var ox = Math.cos(a) * off, oy = Math.sin(a) * off;
             ctx.globalAlpha = valAlpha;
-            ctx.fillStyle = '#000';
+            ctx.fillStyle = '#17153b';
             ctx.textAlign = 'center';
             ctx.textBaseline = 'middle';
             ctx.fillText(s.toFixed(1), p.x + ox, p.y + oy);
@@ -1227,12 +652,12 @@
 
         ctx.beginPath();
         ctx.arc(cx, cy, Rv, -Math.PI * 0.75, Math.PI * 0.75);
-        ctx.strokeStyle = '#cecdc9'; ctx.lineWidth = 8; ctx.lineCap = 'butt'; ctx.stroke();
+        ctx.strokeStyle = '#c9cee6'; ctx.lineWidth = 14; ctx.lineCap = 'butt'; ctx.stroke();
 
         if (current > 0) {
           ctx.beginPath();
           ctx.arc(cx, cy, Rv, start, start + current);
-          ctx.strokeStyle = color; ctx.lineWidth = 8; ctx.lineCap = 'butt'; ctx.stroke();
+          ctx.strokeStyle = color; ctx.lineWidth = 14; ctx.lineCap = 'butt'; ctx.stroke();
         }
 
         if (t < 1) requestAnimationFrame(draw);
@@ -1297,7 +722,7 @@
       ctx.scale(dpr, dpr);
       ctx.clearRect(0, 0, W, H);
 
-      var padL = 54, padR = 16, padT = 14, padB = 32;
+      var padL = 64, padR = 24, padT = 20, padB = 40;
       var plotW = W - padL - padR;
       var plotH = H - padT - padB;
 
@@ -1307,8 +732,8 @@
         (s.values || []).forEach(function (v) { if (v != null && isFinite(v)) vals.push(v); });
       });
       if (!vals.length || !years.length) {
-        ctx.font = '500 13px "Host Grotesk", "Helvetica Neue", Arial, sans-serif';
-        ctx.fillStyle = '#444443';
+        ctx.font = '500 16px Jost, Futura, "Century Gothic", sans-serif';
+        ctx.fillStyle = '#45436a';
         ctx.textAlign = 'center';
         ctx.textBaseline = 'middle';
         ctx.fillText('No data', W / 2, H / 2);
@@ -1328,9 +753,9 @@
       }
 
       // Grid + y-axis labels
-      ctx.font = '500 11px "Host Grotesk", "Helvetica Neue", Arial, sans-serif';
-      ctx.fillStyle = '#444443';
-      ctx.strokeStyle = '#cecdc9';
+      ctx.font = '500 15px Jost, Futura, "Century Gothic", sans-serif';
+      ctx.fillStyle = '#45436a';
+      ctx.strokeStyle = '#c9cee6';
       ctx.lineWidth = 1;
       ctx.textAlign = 'right';
       ctx.textBaseline = 'middle';
@@ -1350,7 +775,7 @@
       // X-axis labels
       ctx.textAlign = 'center';
       ctx.textBaseline = 'top';
-      ctx.fillStyle = '#444443';
+      ctx.fillStyle = '#45436a';
       for (var j = 0; j < years.length; j++) {
         ctx.fillText(String(years[j]), xFor(j), padT + plotH + 10);
       }
@@ -1363,7 +788,7 @@
         // Line
         ctx.beginPath();
         ctx.strokeStyle = color;
-        ctx.lineWidth = 2;
+        ctx.lineWidth = 3;
         ctx.lineJoin = 'round';
         ctx.lineCap = 'round';
         var started = false;
@@ -1388,7 +813,7 @@
     }
 
     function drawMarker(ctx, x, y, shape, color) {
-      var r = 3.6;
+      var r = 5;
       ctx.save();
       ctx.fillStyle = color;
       ctx.strokeStyle = color;
@@ -1435,17 +860,18 @@
       });
     }
 
+    // Checked for colour-blind separation; the grey is for the one line that is context
     var TREND_COLORS = {
-      revenue:        '#0d5c63',
-      opIncome:       '#141414',
-      netIncome:      '#7fa9ad',
-      netIncomeSoft:  '#7fa9ad',
-      ocf:            '#0d5c63',
-      fcf:            '#141414',
-      sbc:            '#8f8e89',
-      cash:           '#0d5c63',
-      debt:           '#141414',
-      ar:             '#141414',
+      revenue:        '#2337e0',
+      opIncome:       '#c98500',
+      netIncome:      '#0f8f6e',
+      netIncomeSoft:  '#0f8f6e',
+      ocf:            '#2337e0',
+      fcf:            '#c98500',
+      sbc:            '#7a7899',
+      cash:           '#2337e0',
+      debt:           '#c98500',
+      ar:             '#c98500',
     };
 
     // Keep references so we can redraw on tab switch / resize
@@ -1569,7 +995,7 @@
         var html =
           '<div class="score-head">' +
             '<span class="sr-label">' + escHtml(p.label) + '</span>' +
-            (has && p.rank ? '<span class="sr-rank">' + escHtml(p.rank) + '</span>' : '') +
+            (has && p.rank ? '<span class="sr-rank">' + escHtml(p.key === 'valuation' ? sentenceCase(p.rank) : p.rank) + '</span>' : '') +
             '<span class="sr-num' + (has ? '' : ' none') + '">' + (has ? p.score.toFixed(1) : '—') + '</span>' +
           '</div>' +
           '<div class="sr-bar-track"><div class="sr-bar-fill" id="sbar-' + idx + '" style="background:' + scoreColor(p.score) + '"></div></div>';
@@ -1669,12 +1095,12 @@
 
       var container = document.createElement('div');
       container.className = 'tradingview-widget-container';
-      container.style.cssText = 'width:100%;height:100%;min-height:340px;';
+      container.style.cssText = 'width:100%;height:100%;min-height:100%;';
       outer.appendChild(container);
 
       var widgetDiv = document.createElement('div');
       widgetDiv.className = 'tradingview-widget-container__widget';
-      widgetDiv.style.cssText = 'width:100%;height:100%;min-height:340px;';
+      widgetDiv.style.cssText = 'width:100%;height:100%;min-height:100%;';
       container.appendChild(widgetDiv);
 
       var script = document.createElement('script');
@@ -1694,8 +1120,8 @@
         save_image: false,
         calendar: false,
         allow_symbol_change: false,
-        backgroundColor: 'rgba(246,245,241,1)',
-        gridColor: 'rgba(206,205,201,0.6)',
+        backgroundColor: 'rgba(255,255,255,1)',
+        gridColor: 'rgba(217,221,240,0.6)',
         support_host: 'https://www.tradingview.com'
       };
       script.textContent = JSON.stringify(config);
@@ -1713,24 +1139,16 @@
     // ── Populate page ────────────────────────────────────────────────────────
     function populatePage(stock, moatData) {
       var moat  = stock.moat  || null;
-      var color = moat ? moatColor(moat) : '#0d5c63';
+      var color = moat ? moatColor(moat) : '#2337e0';
 
       document.title = stock.ticker + ' — ' + (stock.company_name || stock.ticker);
       document.getElementById('nav-ticker').textContent = stock.ticker;
-
-      // Hero glow
-      var heroEl = document.getElementById('hero-section');
-      var vl = (stock.valuation_label || '').toLowerCase();
-      if (vl.indexOf('undervalued') !== -1)      heroEl.classList.add('glow-green');
-      else if (vl.indexOf('fairly') !== -1)       heroEl.classList.add('glow-blue');
-      else if (vl.indexOf('slightly over') !== -1) heroEl.classList.add('glow-yellow');
-      else                                         heroEl.classList.add('glow-red');
 
       // Breadcrumb
       var sector   = stock.sector   || '—';
       var industry = stock.industry || '—';
       document.getElementById('hero-breadcrumb').innerHTML =
-        escHtml(sector) + ' &middot; <span>' + escHtml(industry) + '</span>';
+        escHtml(sector) + ', ' + escHtml(industry);
 
       // Company name
       document.getElementById('hero-company').textContent = stock.company_name || stock.ticker;
@@ -1748,7 +1166,7 @@
       var valBadge = document.createElement('span');
       if (rating === 'rated') {
         valBadge.className = 'badge badge-' + labelToSlug(stock.valuation_label);
-        valBadge.textContent = stock.valuation_label || 'N/A';
+        valBadge.textContent = sentenceCase(stock.valuation_label || 'N/A');
       } else {
         valBadge.className = 'badge ' + (rating === 'low_confidence' ? 'badge-low-confidence' : 'badge-na');
         valBadge.textContent = rating === 'low_confidence' ? 'Low confidence' : 'Not rated';
@@ -1759,7 +1177,7 @@
         var moatBadgeEl = document.createElement('a');
         moatBadgeEl.href = '../moat/index.html?ticker=' + encodeURIComponent(stock.ticker);
         moatBadgeEl.className = 'moat-badge ' + moatClass(moat);
-        moatBadgeEl.textContent = moat + ' Moat';
+        moatBadgeEl.textContent = moat + ' moat';
         moatBadgeEl.title = 'View full moat analysis';
         badgesEl.appendChild(moatBadgeEl);
       }
@@ -1778,14 +1196,8 @@
                          '<span class="iv-value">' + escHtml(value) + '</span>';
         ivRow.appendChild(item);
       }
-      function addIvDivider() {
-        var d = document.createElement('div'); d.className = 'iv-divider';
-        ivRow.appendChild(d);
-      }
-      addIvItem('Intrinsic Value', fmtPrice(stock.intrinsic_value));
-      addIvDivider();
-      addIvItem('Discount to IV', stock.discount_pct != null ? fmtPct(stock.discount_pct, 1) : '—');
-      addIvDivider();
+      addIvItem('Intrinsic value', fmtPrice(stock.intrinsic_value));
+      addIvItem('Discount', stock.discount_pct != null ? fmtPct(stock.discount_pct, 1) : '—');
       addIvItem('Basis', basisLabel(stock));
 
       var noteText = ratingNote(stock, rating);
@@ -1896,10 +1308,9 @@
         var mColor = moatColor(moatData.overall_moat);
         var mVerdict = document.getElementById('moat-verdict-text');
         mVerdict.textContent = moatData.overall_moat || '—';
-        mVerdict.className = 'moat-verdict-text verdict-' + (moatData.overall_moat || 'na').toLowerCase().replace(/\s+/g,'-');
         document.getElementById('moat-verdict-score').textContent =
           moatData.overall_score != null ? moatData.overall_score.toFixed(1) + ' / 10' : '';
-        drawVerdictRing(document.getElementById('moat-verdict-ring'), moatData.overall_score || 0, mColor, 110);
+        drawVerdictRing(document.getElementById('moat-verdict-ring'), moatData.overall_score || 0, mColor, 170);
         document.getElementById('moat-implication').textContent = moatData.investment_implication || '—';
         document.getElementById('moat-strength').textContent = moatData.key_strength || '—';
         document.getElementById('moat-risk').textContent     = moatData.key_risk     || '—';
