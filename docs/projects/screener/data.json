@@ -17274,7 +17274,9 @@
           "reason": null
         },
         "available": true
-      }
+      },
+      "moat": null,
+      "moat_score": null
     },
     {
       "ticker": "CVX",
@@ -69492,7 +69494,9 @@
       "multiples": {
         "available": false,
         "reason": "history"
-      }
+      },
+      "moat": null,
+      "moat_score": null
     },
     {
       "ticker": "ROK",
@@ -69856,7 +69860,9 @@
           "reason": null
         },
         "available": true
-      }
+      },
+      "moat": null,
+      "moat_score": null
     },
     {
       "ticker": "ROL",
@@ -72321,7 +72327,9 @@
           "reason": "too_few_years"
         },
         "available": true
-      }
+      },
+      "moat": null,
+      "moat_score": null
     },
     {
       "ticker": "SHW",
